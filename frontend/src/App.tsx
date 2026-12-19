@@ -41,6 +41,10 @@ export function App() {
     [],
   );
 
+  const handleNavigateToLogbook = useCallback(() => {
+    setActiveTab("logbook");
+  }, []);
+
   return (
     <Layout
       activeTab={activeTab}
@@ -55,6 +59,7 @@ export function App() {
           onStatusChange={setSensorOnline}
           onRefreshingChange={setIsRefreshing}
           onNavigateToBoxes={handleNavigateToBoxes}
+          onNavigateToLogbook={handleNavigateToLogbook}
           onNavigateToFinance={handleNavigateToFinance}
         />
       )}
