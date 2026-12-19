@@ -238,3 +238,183 @@ export function MagoboxEmblem({ className = "w-6 h-6" }: { className?: string })
     </svg>
   );
 }
+
+interface MaggotCircleIconProps {
+  variant?: "hatchery" | "feeding" | "harvest_ready" | "overdue" | "empty";
+  className?: string;
+}
+
+/**
+ * Cute circular maggot illustration for Boks cycle cards.
+ */
+export function MaggotCircleIcon({
+  variant = "feeding",
+  className = "w-14 h-14",
+}: MaggotCircleIconProps) {
+  const palette = {
+    hatchery: {
+      circleBg: "#DFF1FE",
+      badgeBg: "#0EA5E9",
+      bodyFill: "#FFFDF5",
+      bodyMid: "#F7ECD2",
+    },
+    feeding: {
+      circleBg: "#E2F5E8",
+      badgeBg: "#1F8A4C",
+      bodyFill: "#FFFDF5",
+      bodyMid: "#F7ECD2",
+    },
+    harvest_ready: {
+      circleBg: "#D8F3E0",
+      badgeBg: "#16803C",
+      bodyFill: "#FFFDF4",
+      bodyMid: "#F5E5B8",
+    },
+    overdue: {
+      circleBg: "#FEE2E2",
+      badgeBg: "#DC2626",
+      bodyFill: "#FFF9F0",
+      bodyMid: "#F5DEC8",
+    },
+    empty: {
+      circleBg: "#EEF3EF",
+      badgeBg: "#94A3B8",
+      bodyFill: "#F8FAFC",
+      bodyMid: "#E2E8F0",
+    },
+  }[variant];
+
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Pastel Circle Background */}
+      <circle cx="32" cy="32" r="28" fill={palette.circleBg} />
+
+      {variant === "empty" ? (
+        /* Gentle empty box/plus mark */
+        <g>
+          <rect
+            x="19"
+            y="22"
+            width="26"
+            height="20"
+            rx="6"
+            fill="#FFFFFF"
+            stroke="#94A89C"
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+          />
+          <path
+            d="M32 27.5V36.5M27.5 32H36.5"
+            stroke="#4C7A5E"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </g>
+      ) : (
+        /* Cute segmented maggot */
+        <g>
+          {/* Soft shadow */}
+          <ellipse
+            cx="32"
+            cy="43"
+            rx="17"
+            ry="4.5"
+            fill="#14291E"
+            fillOpacity="0.09"
+          />
+          {/* Tail */}
+          <ellipse
+            cx="45.5"
+            cy="37.5"
+            rx="5.5"
+            ry="5"
+            transform="rotate(14 45.5 37.5)"
+            fill={palette.bodyMid}
+            stroke="#73533B"
+            strokeWidth="2"
+          />
+          {/* Mid 2 */}
+          <ellipse
+            cx="38.5"
+            cy="34.5"
+            rx="7"
+            ry="6.6"
+            transform="rotate(16 38.5 34.5)"
+            fill={palette.bodyMid}
+            stroke="#73533B"
+            strokeWidth="2"
+          />
+          {/* Mid 1 */}
+          <ellipse
+            cx="30.5"
+            cy="31"
+            rx="7.8"
+            ry="7.4"
+            transform="rotate(14 30.5 31)"
+            fill={palette.bodyFill}
+            stroke="#73533B"
+            strokeWidth="2"
+          />
+          {/* Head */}
+          <ellipse
+            cx="22"
+            cy="28"
+            rx="8.2"
+            ry="7.6"
+            transform="rotate(8 22 28)"
+            fill="#FFFFFF"
+            stroke="#73533B"
+            strokeWidth="2"
+          />
+          {/* Cute eyes & cheeks */}
+          <circle cx="18.8" cy="27.2" r="1.4" fill="#4A3425" />
+          <circle cx="24" cy="28" r="1.4" fill="#4A3425" />
+          <ellipse cx="17" cy="30.2" rx="1.8" ry="1.1" fill="#FCA5A5" opacity="0.75" />
+          <path
+            d="M19.8 30.8C20.8 32 22.3 32 23.3 30.8"
+            stroke="#4A3425"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
+
+      {/* Corner status badge */}
+      {variant !== "empty" && (
+        <g>
+          <circle
+            cx="50"
+            cy="15"
+            r="9"
+            fill={palette.badgeBg}
+            stroke="#FFFFFF"
+            strokeWidth="2.5"
+          />
+          {variant === "overdue" ? (
+            <path
+              d="M50 11.2V15.5M50 18.6H50.01"
+              stroke="#FFFFFF"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          ) : (
+            <path
+              d="M46.4 15.2L48.9 17.7L53.8 12.6"
+              stroke="#FFFFFF"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+        </g>
+      )}
+    </svg>
+  );
+}
+

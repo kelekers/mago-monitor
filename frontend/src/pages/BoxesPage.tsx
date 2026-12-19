@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   Bell,
   Box,
   Calendar,
+  CalendarDays,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
+  ChevronRight,
   Edit3,
   PackageCheck,
   Pencil,
@@ -23,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 
+import { MaggotCircleIcon } from "../components/MaggotMascot";
 import {
   ApiError,
   createBox,
@@ -86,70 +88,120 @@ function formatDateId(isoDate: string): string {
   if (!y || !m || !d) return isoDate;
   const dt = new Date(Date.UTC(y, m - 1, d));
   return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "UTC",
   }).format(dt);
 }
 
-function getPhaseStyle(phase: BatchPhase) {
+function getShortBoxTitle(box: BoxResponse): string {
+  const match = box.name.match(/\d+/);
+  if (match && box.name.toLowerCase().includes("boks")) {
+    return `Boks ${match[0]}`;
+  }
+  return box.name.length > 12 ? box.code : box.name;
+}
+
+function getBoxCardVisual(phase: BatchPhase, ageDays: number) {
+  const daysLeft = Math.max(0, 21 - ageDays);
+
   switch (phase) {
     case "overdue":
       return {
-        label: "Lewat Panen (>H21)",
-        badgeClass: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]",
-        barClass: "bg-[#DC2626]",
-        cardBorder: "border-[#FCA5A5]",
-        reminderBoxClass: "bg-[#FEF2F2] border-[#FECACA] text-[#7F1D1D]",
+        cardClass: "bg-[#FFF5F5] border-[#F5A39E]",
+        pillClass: "bg-[#DC2626] text-white",
+        barBgClass: "bg-[#FADBD8]",
+        barFillClass: "bg-[#DC2626]",
+        subLine: "Segera panen!",
+        subLineClass: "text-[#B91C1C]",
+        footerText: "Lewat jadwal panen",
+        footerColor: "text-[#B91C1C]",
+        footerType: "alert" as const,
+        phaseLabel: "Lewat Panen",
+        phaseBadge: "bg-[#FEE2E2] text-[#B91C1C]",
       };
     case "harvest_ready":
       return {
-        label: "Siap Panen (H18-21)",
-        badgeClass: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]",
-        barClass: "bg-[#D97706]",
-        cardBorder: "border-[#FCD34D]",
-        reminderBoxClass: "bg-[#FFFBEB] border-[#FDE68A] text-[#78350F]",
-      };
-    case "feeding":
-      return {
-        label: "Pembesaran (H5-17)",
-        badgeClass: "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]",
-        barClass: "bg-[#2E8B57]",
-        cardBorder: "border-[#C6DFD1]",
-        reminderBoxClass: "bg-[#F8FAF9] border-[#D6E4DC] text-[#1A241E]",
+        cardClass:
+          "bg-gradient-to-br from-[#EDF9F0] to-[#E3F5E8] border-[#62B87F] shadow-[0_3px_12px_rgba(31,132,73,0.10)]",
+        pillClass: "bg-[#1B7A43] text-white",
+        barBgClass: "bg-[#C7E9D2]",
+        barFillClass: "bg-[#1B7A43]",
+        subLine: ageDays >= 21 ? "Siap Panen!" : `(± ${daysLeft} hari lagi)`,
+        subLineClass: ageDays >= 21 ? "text-[#16793E]" : "text-[#2B583E]",
+        footerText: ageDays >= 21 ? "Panen Hari Ini" : "Siap Panen!",
+        footerColor: ageDays >= 21 ? "text-[#16793E]" : "text-[#C96408]",
+        footerType: ageDays >= 21 ? ("check" as const) : ("bell" as const),
+        phaseLabel: "Siap Panen (H18–21)",
+        phaseBadge: "bg-[#FEF3C7] text-[#92400E]",
       };
     case "hatchery":
+      return {
+        cardClass: "bg-[#FFFFFF] border-[#C8E4F8]",
+        pillClass: "bg-[#E0F2FE] text-[#075985]",
+        barBgClass: "bg-[#E0F2FE]",
+        barFillClass: "bg-[#0EA5E9]",
+        subLine: `(± ${daysLeft} hari lagi)`,
+        subLineClass: "text-[#4D6A7B]",
+        footerText: ageDays >= 4 ? "Pindah ke Magobox" : "Fase Penetasan",
+        footerColor: ageDays >= 4 ? "text-[#0369A1]" : "text-[#4D6A7B]",
+        footerType: ageDays >= 4 ? ("bell" as const) : ("calendar" as const),
+        phaseLabel: "Penetasan (H1–4)",
+        phaseBadge: "bg-[#E0F2FE] text-[#075985]",
+      };
+    case "feeding":
     default:
       return {
-        label: "Penetasan (H1-4)",
-        badgeClass: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-        barClass: "bg-[#2563EB]",
-        cardBorder: "border-[#D6E4DC]",
-        reminderBoxClass: "bg-[#F8FAF9] border-[#D6E4DC] text-[#1A241E]",
+        cardClass: "bg-[#FFFFFF] border-[#DCECE1]",
+        pillClass: "bg-[#E3F5E8] text-[#196A3B]",
+        barBgClass: "bg-[#E3F3E8]",
+        barFillClass: "bg-[#27A159]",
+        subLine: `(± ${daysLeft} hari lagi)`,
+        subLineClass: "text-[#4B6656]",
+        footerText: "Panen: ± 21 Hari",
+        footerColor: "text-[#4B6656]",
+        footerType: "calendar" as const,
+        phaseLabel: "Pembesaran (H5–17)",
+        phaseBadge: "bg-[#E2F5E8] text-[#196A3B]",
       };
   }
 }
 
-function getReminderStyle(severity: ReminderItem["severity"]) {
+function getShortReminderText(item: ReminderItem): string {
+  switch (item.category) {
+    case "overdue":
+      return `${item.box_name} sudah lewat jadwal panen (H${item.age_days})!`;
+    case "harvest_ready":
+      return `${item.box_name} siap panen sekarang (H${item.age_days})!`;
+    case "hatchery_transfer":
+      return `${item.box_name} waktunya pindah ke Magobox!`;
+    case "kasgot_maturation":
+      return `Aduk pupuk Kasgot ${item.box_name} hari ini.`;
+    default:
+      return `${item.box_name}: ${item.reminder_text}`;
+  }
+}
+
+function getReminderBadge(severity: ReminderItem["severity"]) {
   switch (severity) {
     case "danger":
       return {
-        badge: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]",
-        label: "Mendesak",
-        border: "border-l-[#DC2626]",
+        label: "Segera",
+        badgeClass: "bg-[#FEE2E2] text-[#B91C1C]",
+        rowClass: "bg-[#FFF5F5] border-[#F7B5B0]",
       };
     case "warning":
       return {
-        badge: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]",
         label: "Panen",
-        border: "border-l-[#D97706]",
+        badgeClass: "bg-[#FEF3C7] text-[#92400E]",
+        rowClass: "bg-[#FEF9E7] border-[#F6D67B]",
       };
     default:
       return {
-        badge: "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]",
         label: "Info",
-        border: "border-l-[#2E8B57]",
+        badgeClass: "bg-[#E0F2FE] text-[#075985]",
+        rowClass: "bg-[#F3FAFF] border-[#BAE2FD]",
       };
   }
 }
@@ -175,7 +227,6 @@ export function BoxesPage({
 }: BoxesPageProps) {
   const [subTab, setSubTab] = useState<BoxesSubTab>(initialSubTab);
 
-  // Sync subTab if parent explicitly switches it
   useEffect(() => {
     setSubTab(initialSubTab);
   }, [initialSubTab]);
@@ -197,10 +248,16 @@ export function BoxesPage({
   const [statusFilter, setStatusFilter] = useState<BoxStatusFilter>("all");
   const [rackFilter, setRackFilter] = useState<string>("all");
   const [includeInactive, setIncludeInactive] = useState(false);
-  const [remindersExpanded, setRemindersExpanded] = useState(false);
+  const [showFilterDrawer, setShowFilterDrawer] = useState(false);
 
   // Picket filters
   const [shiftFilter, setShiftFilter] = useState<ShiftFilter>("all");
+
+  // Sheet: Box Detail & Actions
+  const [selectedBox, setSelectedBox] = useState<BoxResponse | null>(null);
+
+  // Sheet: Reminders Detail
+  const [showRemindersModal, setShowRemindersModal] = useState(false);
 
   // Modal: Add Box
   const [showAddBoxModal, setShowAddBoxModal] = useState(false);
@@ -250,7 +307,6 @@ export function BoxesPage({
     null,
   );
 
-  // Quick busy state for inline reactivate
   const [reactivatingBoxId, setReactivatingBoxId] = useState<number | null>(
     null,
   );
@@ -285,7 +341,7 @@ export function BoxesPage({
       const msg =
         err instanceof ApiError
           ? err.message
-          : "Gagal memuat data boks dan jadwal piket.";
+          : "Gagal memuat data boks dan piket.";
       setErrorMessage(msg);
     } finally {
       setIsLoading(false);
@@ -303,7 +359,6 @@ export function BoxesPage({
     }
   }, [refreshSignal, fetchData]);
 
-  // Dynamic rack groups built from API boxes
   const rackGroups = useMemo(() => {
     const unique = new Set<string>();
     for (const b of boxes) {
@@ -314,14 +369,12 @@ export function BoxesPage({
     return Array.from(unique).sort((a, b) => a.localeCompare(b, "id"));
   }, [boxes]);
 
-  // Reset rackFilter if selected rack no longer exists
   useEffect(() => {
     if (rackFilter !== "all" && !rackGroups.includes(rackFilter)) {
       setRackFilter("all");
     }
   }, [rackFilter, rackGroups]);
 
-  // Dynamic summary stats (only counting active boxes)
   const summary = useMemo(() => {
     const activeBoxes = boxes.filter((b) => b.is_active);
     const withBatch = activeBoxes.filter((b) => b.active_batch !== null);
@@ -339,7 +392,6 @@ export function BoxesPage({
     };
   }, [boxes]);
 
-  // Filtered boxes
   const filteredBoxes = useMemo(() => {
     return boxes.filter((box) => {
       if (rackFilter !== "all" && box.rack_group !== rackFilter) {
@@ -362,7 +414,16 @@ export function BoxesPage({
     });
   }, [boxes, rackFilter, statusFilter]);
 
-  // Filtered pickets grouped by day (Senin - Minggu)
+  const nextHarvestBox = useMemo(() => {
+    const growing = boxes
+      .filter((b) => b.is_active && b.active_batch && b.active_batch.age_days < 21)
+      .sort(
+        (a, b) =>
+          (b.active_batch?.age_days ?? 0) - (a.active_batch?.age_days ?? 0),
+      );
+    return growing[0] ?? null;
+  }, [boxes]);
+
   const filteredPickets = useMemo(() => {
     if (shiftFilter === "all") return pickets;
     return pickets.filter((p) => p.shift_type === shiftFilter);
@@ -393,19 +454,15 @@ export function BoxesPage({
     const name = addBoxName.trim();
     const rack = addBoxRack.trim();
     if (!code || !name || !rack) {
-      setModalError("Kode boks, nama boks, dan grup rak wajib diisi.");
+      setModalError("Kode boks, nama boks, dan rak wajib diisi.");
       return;
     }
 
     setIsSubmittingBox(true);
     try {
-      const created = await createBox({
-        code,
-        name,
-        rack_group: rack,
-      });
+      const created = await createBox({ code, name, rack_group: rack });
       setShowAddBoxModal(false);
-      showToast(`Boks ${created.code} (${created.name}) berhasil ditambahkan.`);
+      showToast(`${created.name} berhasil ditambahkan!`);
       await fetchData();
     } catch (err) {
       setModalError(
@@ -418,6 +475,7 @@ export function BoxesPage({
 
   // Handlers: Edit Box
   const openEditBoxModal = (box: BoxResponse) => {
+    setSelectedBox(null);
     setEditingBox(box);
     setEditBoxName(box.name);
     setEditBoxRack(box.rack_group);
@@ -432,7 +490,7 @@ export function BoxesPage({
     const name = editBoxName.trim();
     const rack = editBoxRack.trim();
     if (!name || !rack) {
-      setModalError("Nama boks dan grup rak tidak boleh kosong.");
+      setModalError("Nama boks dan rak tidak boleh kosong.");
       return;
     }
 
@@ -444,11 +502,11 @@ export function BoxesPage({
         is_active: editBoxActive,
       });
       setEditingBox(null);
-      showToast(`Boks ${updated.code} berhasil diperbarui.`);
+      showToast(`${updated.name} berhasil diperbarui.`);
       await fetchData();
     } catch (err) {
       setModalError(
-        err instanceof ApiError ? err.message : "Gagal memperbarui data boks.",
+        err instanceof ApiError ? err.message : "Gagal memperbarui boks.",
       );
     } finally {
       setIsSubmittingBox(false);
@@ -459,7 +517,8 @@ export function BoxesPage({
     setReactivatingBoxId(box.id);
     try {
       await updateBox(box.id, { is_active: true });
-      showToast(`Boks ${box.code} diaktifkan kembali.`);
+      setSelectedBox(null);
+      showToast(`${box.name} aktif kembali.`);
       await fetchData();
     } catch (err) {
       setErrorMessage(
@@ -474,6 +533,7 @@ export function BoxesPage({
 
   // Handlers: Start Batch
   const openStartBatchModal = (box: BoxResponse) => {
+    setSelectedBox(null);
     setStartingBatchBox(box);
     setBatchStartDate(getTodayWibIso());
     setBatchEggGram("3");
@@ -489,7 +549,7 @@ export function BoxesPage({
     const parsedEgg =
       batchEggGram.trim() === "" ? null : Number(batchEggGram.replace(",", "."));
     if (parsedEgg !== null && (Number.isNaN(parsedEgg) || parsedEgg < 0)) {
-      setModalError("Jumlah telur harus berupa angka 0 atau lebih.");
+      setModalError("Jumlah telur harus angka 0 atau lebih.");
       return;
     }
 
@@ -501,13 +561,13 @@ export function BoxesPage({
         egg_gram: parsedEgg,
         notes: batchNotes.trim() || null,
       });
-      const code = startingBatchBox.code;
+      const name = startingBatchBox.name;
       setStartingBatchBox(null);
-      showToast(`Batch baru dimulai pada ${code}.`);
+      showToast(`Siklus baru dimulai di ${name}!`);
       await fetchData();
     } catch (err) {
       setModalError(
-        err instanceof ApiError ? err.message : "Gagal memulai batch baru.",
+        err instanceof ApiError ? err.message : "Gagal memulai siklus baru.",
       );
     } finally {
       setIsSubmittingBatch(false);
@@ -516,6 +576,7 @@ export function BoxesPage({
 
   // Handlers: Harvest Batch
   const openHarvestModal = (box: BoxResponse) => {
+    setSelectedBox(null);
     setHarvestingBox(box);
     setHarvestDate(getTodayWibIso());
     setHarvestNotes(box.active_batch?.notes ?? "");
@@ -534,23 +595,22 @@ export function BoxesPage({
         harvest_date: harvestDate || getTodayWibIso(),
         notes: harvestNotes.trim() || null,
       });
-      const code = harvestingBox.code;
+      const name = harvestingBox.name;
       setHarvestingBox(null);
-      showToast(`Batch di ${code} ditandai selesai panen.`);
+      showToast(`${name} selesai dipanen!`);
       await fetchData();
     } catch (err) {
       setModalError(
-        err instanceof ApiError
-          ? err.message
-          : "Gagal menandai panen batch.",
+        err instanceof ApiError ? err.message : "Gagal menandai panen.",
       );
     } finally {
       setIsSubmittingBatch(false);
     }
   };
 
-  // Handlers: Manage Batch (edit notes / cancel)
+  // Handlers: Manage Batch (notes / cancel)
   const openManageBatchModal = (box: BoxResponse) => {
+    setSelectedBox(null);
     setManagingBox(box);
     setManageNotes(box.active_batch?.notes ?? "");
     setConfirmCancelBatch(false);
@@ -567,13 +627,13 @@ export function BoxesPage({
       await updateBatch(managingBox.active_batch.batch_id, {
         notes: manageNotes.trim(),
       });
-      const code = managingBox.code;
+      const name = managingBox.name;
       setManagingBox(null);
-      showToast(`Catatan batch ${code} disimpan.`);
+      showToast(`Catatan ${name} disimpan.`);
       await fetchData();
     } catch (err) {
       setModalError(
-        err instanceof ApiError ? err.message : "Gagal menyimpan catatan batch.",
+        err instanceof ApiError ? err.message : "Gagal menyimpan catatan.",
       );
     } finally {
       setIsSubmittingBatch(false);
@@ -590,13 +650,13 @@ export function BoxesPage({
         status: "cancelled",
         notes: manageNotes.trim() || null,
       });
-      const code = managingBox.code;
+      const name = managingBox.name;
       setManagingBox(null);
-      showToast(`Batch aktif di ${code} dibatalkan.`);
+      showToast(`Siklus di ${name} dibatalkan.`);
       await fetchData();
     } catch (err) {
       setModalError(
-        err instanceof ApiError ? err.message : "Gagal membatalkan batch.",
+        err instanceof ApiError ? err.message : "Gagal membatalkan siklus.",
       );
     } finally {
       setIsSubmittingBatch(false);
@@ -639,14 +699,14 @@ export function BoxesPage({
           pic_name: trimmedName,
           shift_type: picketShift,
         });
-        showToast(`Jadwal piket ${trimmedName} diperbarui.`);
+        showToast(`Jadwal ${trimmedName} diperbarui.`);
       } else {
         await createPicket({
           day_of_week: picketDay,
           pic_name: trimmedName,
           shift_type: picketShift,
         });
-        showToast(`Petugas ${trimmedName} ditambahkan ke jadwal ${picketDay}.`);
+        showToast(`${trimmedName} ditambahkan ke hari ${picketDay}.`);
       }
       setShowPicketModal(false);
       await fetchData();
@@ -667,7 +727,7 @@ export function BoxesPage({
       await deletePicket(deletingPicket.id);
       const removedName = deletingPicket.pic_name;
       setDeletingPicket(null);
-      showToast(`Jadwal piket ${removedName} dihapus.`);
+      showToast(`Jadwal ${removedName} dihapus.`);
       await fetchData();
     } catch (err) {
       setModalError(
@@ -678,56 +738,55 @@ export function BoxesPage({
     }
   };
 
-  const visibleReminders = remindersExpanded
-    ? reminders
-    : reminders.slice(0, 2);
+  const topReminder = reminders[0] ?? null;
+  const hasExtraFilters = rackFilter !== "all" || includeInactive;
 
   return (
     <div className="space-y-4">
-      {/* Top 2 Sub-Tabs */}
+      {/* Top 2 Sub-Tabs (Clean & Large) */}
       <div
         role="tablist"
-        aria-label="Sub menu manajemen boks"
-        className="grid grid-cols-2 p-1 rounded-2xl bg-[#EAF3EE] border border-[#C6DFD1]"
+        aria-label="Pilih halaman boks atau piket"
+        className="grid grid-cols-2 p-1.5 rounded-2xl bg-[#E7F4EB] border border-[#C6E4D0]"
       >
         <button
           type="button"
           role="tab"
           aria-selected={subTab === "boxes"}
           onClick={() => setSubTab("boxes")}
-          className={`min-h-[44px] px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+          className={`min-h-[46px] px-3 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
             subTab === "boxes"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1F6E43] hover:bg-[#DCECE3]"
+              ? "bg-[#1F8449] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-[#D9EFE0]"
           }`}
         >
-          <Box className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Daftar Boks & Siklus</span>
+          <Box className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+          <span>Siklus Boks</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={subTab === "pickets"}
           onClick={() => setSubTab("pickets")}
-          className={`min-h-[44px] px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+          className={`min-h-[46px] px-3 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
             subTab === "pickets"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1F6E43] hover:bg-[#DCECE3]"
+              ? "bg-[#1F8449] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-[#D9EFE0]"
           }`}
         >
-          <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Jadwal Piket Harian</span>
+          <Users className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+          <span>Jadwal Piket</span>
         </button>
       </div>
 
-      {/* Toast feedback */}
+      {/* Toast Feedback */}
       {toastMessage && (
         <div
           role="status"
-          className="rounded-xl bg-[#1F6E43] text-white px-4 py-3 text-sm font-semibold flex items-center justify-between gap-2 shadow-sm"
+          className="rounded-2xl bg-[#1F8449] text-white px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-2 shadow-sm"
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{toastMessage}</span>
           </div>
           <button
@@ -741,191 +800,83 @@ export function BoxesPage({
         </div>
       )}
 
-      {/* Error banner */}
+      {/* Error Banner */}
       {errorMessage && (
         <section
           role="alert"
-          className="rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] p-4 space-y-2.5"
+          className="rounded-3xl bg-[#FEE7E5] border border-[#F7B2AC] p-4 flex items-center justify-between gap-3"
         >
-          <div className="flex items-start gap-2.5">
-            <ShieldAlert
-              className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-bold text-[#991B1B]">
-                Gagal Memuat Data
-              </h2>
-              <p className="text-sm text-[#7F1D1D]">{errorMessage}</p>
-            </div>
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-2xl bg-[#DC2626] text-white flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <p className="text-sm font-bold text-[#7F1D1D]">{errorMessage}</p>
           </div>
           <button
             type="button"
             onClick={() => void fetchData()}
-            className="w-full min-h-[42px] rounded-xl bg-[#DC2626] text-white text-sm font-bold hover:bg-[#B91C1C] transition cursor-pointer"
+            className="shrink-0 min-h-[42px] px-3.5 rounded-2xl bg-[#DC2626] text-white text-sm font-bold cursor-pointer"
           >
-            Coba Muat Ulang
+            Ulangi
           </button>
         </section>
       )}
 
       {isLoading ? (
-        <div className="space-y-3" aria-busy="true" aria-label="Memuat data">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="space-y-3.5" aria-busy="true" aria-label="Memuat boks">
+          <div className="h-24 rounded-3xl bg-[#E4F4E8] animate-pulse" />
+          <div className="grid grid-cols-2 gap-3">
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-20 rounded-2xl bg-[#EAF3EE] animate-pulse"
+                className="h-44 rounded-3xl bg-white border border-[#DCEAE0] animate-pulse"
               />
             ))}
           </div>
-          <div className="h-44 rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] animate-pulse" />
-          <div className="h-44 rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] animate-pulse" />
         </div>
       ) : subTab === "boxes" ? (
-        /* ==================== SUB-TAB 1: DAFTAR BOKS & SIKLUS ==================== */
+        /* ==================== SUB-TAB 1: SIKLUS BOKS ==================== */
         <div className="space-y-4">
-          {/* Ringkasan Dinamis & Tombol + Tambah Boks */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-[#1A241E]">
-                  Ringkasan Biopond
-                </h2>
-                <p className="text-xs text-[#52655A]">
-                  Jumlah boks otomatis mengikuti konfigurasi lapangan
-                </p>
+          {/* 1. Hero Header Card (Matching Reference "Status N Boks") */}
+          <section className="rounded-3xl bg-gradient-to-br from-[#E6F5EA] via-[#EDF8F0] to-[#DFF1E4] border border-[#C3E5CE] p-4 shadow-[0_2px_10px_rgba(25,94,52,0.05)]">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-[#1F8449] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Box className="w-6 h-6" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-extrabold text-[#123321] leading-tight">
+                    Status {summary.totalActive} Boks
+                  </h2>
+                  <p className="text-sm font-semibold text-[#3C624D] truncate">
+                    Pantau siklus &amp; panen
+                  </p>
+                </div>
               </div>
+
               <button
                 type="button"
                 onClick={openAddBoxModal}
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#1F6E43] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:bg-[#195A36] active:scale-[0.98] transition shrink-0 cursor-pointer"
+                className="min-h-[42px] px-3.5 rounded-full bg-[#FFFFFF] border border-[#BFE2CA] text-[#17693A] text-sm font-extrabold inline-flex items-center gap-1.5 shadow-xs hover:bg-[#F3FBF5] active:scale-95 transition shrink-0 cursor-pointer"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Tambah Boks</span>
+                <Plus className="w-4.5 h-4.5" aria-hidden="true" />
+                <span>Boks</span>
               </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="rounded-xl bg-[#EAF3EE] p-3">
-                <p className="text-[11px] font-semibold text-[#52655A]">
-                  Total Boks Aktif
-                </p>
-                <p className="text-2xl font-extrabold text-[#1F6E43] tabular-nums mt-0.5">
-                  {summary.totalActive}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-semibold text-[#52655A]">
-                  Berisi Batch
-                </p>
-                <p className="text-2xl font-extrabold text-[#2E8B57] tabular-nums mt-0.5">
-                  {summary.withBatch}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-semibold text-[#52655A]">
-                  Kosong
-                </p>
-                <p className="text-2xl font-extrabold text-[#1A241E] tabular-nums mt-0.5">
-                  {summary.empty}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3">
-                <p className="text-[11px] font-semibold text-[#92400E]">
-                  Siap Panen
-                </p>
-                <p className="text-2xl font-extrabold text-[#D97706] tabular-nums mt-0.5">
-                  {summary.readyHarvest}
-                </p>
-              </div>
             </div>
           </section>
 
-          {/* Panel Pengingat Aktif */}
-          {reminders.length > 0 && (
-            <section
-              aria-label="Pengingat prioritas aktif"
-              className="rounded-2xl bg-[#FFFFFF] border border-[#FCD34D] p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A] flex items-center justify-center shrink-0">
-                    <Bell className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-[#1A241E]">
-                      Pengingat Prioritas Hari Ini ({reminders.length})
-                    </h2>
-                    <p className="text-xs text-[#52655A] truncate">
-                      Pindah penetasan, panen H18–21, dan pematangan Kasgot
-                    </p>
-                  </div>
-                </div>
-                {reminders.length > 2 && (
-                  <button
-                    type="button"
-                    onClick={() => setRemindersExpanded((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#EAF3EE] text-[#1F6E43] hover:bg-[#DCECE3] shrink-0 cursor-pointer"
-                  >
-                    <span>
-                      {remindersExpanded
-                        ? "Ringkas"
-                        : `Lihat semua (${reminders.length})`}
-                    </span>
-                    {remindersExpanded ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                )}
-              </div>
-
-              <ul className="space-y-2">
-                {visibleReminders.map((item) => {
-                  const style = getReminderStyle(item.severity);
-                  return (
-                    <li
-                      key={`${item.batch_id}-${item.category}-${item.kasgot_ready_date ?? ""}`}
-                      className={`rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] border-l-4 p-3 space-y-1 ${style.border}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs sm:text-sm font-bold text-[#1A241E]">
-                          {item.box_name}{" "}
-                          <span className="font-medium text-[#52655A]">
-                            ({item.box_code} • {item.rack_group})
-                          </span>
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${style.badge}`}
-                        >
-                          {style.label}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#1A241E] leading-relaxed">
-                        {item.reminder_text}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {/* Filter Boks */}
-          <section
-            aria-label="Filter daftar boks"
-            className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5 space-y-3"
-          >
-            {/* Status Filter Chips */}
-            <div className="flex flex-wrap gap-1.5">
+          {/* 2. Clean Filter Chips Row (Wraps Cleanly — No Scrollbar) */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { id: "all", label: "Semua" },
-                  { id: "active_batch", label: "Aktif Batch" },
-                  { id: "empty", label: "Kosong" },
-                  { id: "harvest_ready", label: "Siap Panen" },
+                  { id: "all", label: `Semua (${summary.totalActive})` },
+                  { id: "active_batch", label: `Isi (${summary.withBatch})` },
+                  { id: "empty", label: `Kosong (${summary.empty})` },
+                  {
+                    id: "harvest_ready",
+                    label: `Panen (${summary.readyHarvest})`,
+                  },
                 ] as const
               ).map((chip) => {
                 const active = statusFilter === chip.id;
@@ -934,411 +885,408 @@ export function BoxesPage({
                     key={chip.id}
                     type="button"
                     onClick={() => setStatusFilter(chip.id)}
-                    className={`min-h-[36px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    className={`min-h-[38px] px-3 rounded-full text-[13px] font-bold border transition cursor-pointer ${
                       active
-                        ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                        : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC] hover:bg-[#EAF3EE]"
+                        ? "bg-[#1F8449] text-white border-[#1F8449] shadow-xs"
+                        : "bg-[#FFFFFF] text-[#2F4D3C] border-[#D5E6DA] hover:bg-[#EAF6EE]"
                     }`}
                   >
                     {chip.label}
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => setShowFilterDrawer((prev) => !prev)}
+                aria-expanded={showFilterDrawer}
+                aria-label="Filter rak dan boks nonaktif"
+                className={`min-h-[38px] px-3 rounded-full text-[13px] font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${
+                  showFilterDrawer || hasExtraFilters
+                    ? "bg-[#DFF1FE] text-[#075985] border-[#9FD5FA]"
+                    : "bg-[#FFFFFF] text-[#2F4D3C] border-[#D5E6DA] hover:bg-[#EAF6EE]"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                <span>Rak</span>
+              </button>
             </div>
 
-            {/* Rack Group Filter + Inactive Toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#E6EFEA]">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#52655A]">
-                <SlidersHorizontal
-                  className="w-3.5 h-3.5 text-[#1F6E43]"
-                  aria-hidden="true"
-                />
-                <span>Rak:</span>
-                <select
-                  value={rackFilter}
-                  onChange={(e) => setRackFilter(e.target.value)}
-                  className="min-h-[36px] px-2.5 rounded-lg bg-[#F8FAF9] border border-[#C6DFD1] text-xs font-bold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
-                >
-                  <option value="all">Semua Rak ({rackGroups.length})</option>
-                  {rackGroups.map((rack) => (
-                    <option key={rack} value={rack}>
-                      {rack}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            {showFilterDrawer && (
+              <div className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-sm font-bold text-[#2D4538]">
+                  <span>Pilih Rak:</span>
+                  <select
+                    value={rackFilter}
+                    onChange={(e) => setRackFilter(e.target.value)}
+                    className="min-h-[40px] px-3 rounded-xl bg-[#F6FAF4] border border-[#C6DFD1] text-sm font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                  >
+                    <option value="all">Semua ({rackGroups.length})</option>
+                    {rackGroups.map((rack) => (
+                      <option key={rack} value={rack}>
+                        {rack}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1A241E] cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={includeInactive}
-                  onChange={(e) => setIncludeInactive(e.target.checked)}
-                  className="w-4 h-4 accent-[#1F6E43] rounded cursor-pointer"
-                />
-                <span>Tampilkan Boks Nonaktif</span>
-              </label>
-            </div>
-          </section>
+                <label className="inline-flex items-center gap-2 text-sm font-bold text-[#2D4538] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeInactive}
+                    onChange={(e) => setIncludeInactive(e.target.checked)}
+                    className="w-5 h-5 accent-[#1F8449] rounded cursor-pointer"
+                  />
+                  <span>Boks nonaktif</span>
+                </label>
+              </div>
+            )}
+          </div>
 
-          {/* Grid Kartu Boks (1 kolom HP, 2 kolom layar lebar) */}
+          {/* 3. 2-Column Visual Box Grid (Reference-inspired, Tap to Open Actions) */}
           {filteredBoxes.length === 0 ? (
-            <section className="rounded-2xl bg-[#FFFFFF] border border-dashed border-[#C6DFD1] p-8 text-center space-y-2">
+            <section className="rounded-3xl bg-[#FFFFFF] border border-dashed border-[#C3DFCE] p-8 text-center space-y-2">
               <Box
-                className="w-8 h-8 text-[#2E8B57] mx-auto"
+                className="w-10 h-10 text-[#2B8A4E] mx-auto"
                 aria-hidden="true"
               />
-              <p className="text-sm font-bold text-[#1A241E]">
-                Tidak ada boks yang sesuai filter
+              <p className="text-base font-extrabold text-[#14291E]">
+                Tidak ada boks di filter ini
               </p>
-              <p className="text-xs text-[#52655A]">
-                Ubah filter status/rak atau tambahkan boks baru untuk mulai
-                mencatat siklus.
+              <p className="text-sm text-[#4F685A]">
+                Pilih filter "Semua" atau tambah boks baru.
               </p>
             </section>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               {filteredBoxes.map((box) => {
                 const batch = box.active_batch;
+                const shortTitle = getShortBoxTitle(box);
 
                 // Inactive box card
                 if (!box.is_active) {
                   return (
-                    <article
+                    <button
                       key={box.id}
-                      className="rounded-2xl bg-[#F3F6F4] border border-[#D6E4DC] p-4 flex flex-col justify-between gap-3 opacity-80"
+                      type="button"
+                      onClick={() => setSelectedBox(box)}
+                      className="rounded-3xl bg-[#F2F5F3] border border-[#D8E1DB] p-3.5 text-left flex flex-col justify-between gap-3 opacity-85 hover:opacity-100 active:scale-[0.98] transition cursor-pointer"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#E2EAE5] text-[#52655A]">
-                              {box.code}
-                            </span>
-                            <span className="text-xs font-semibold text-[#52655A]">
-                              {box.rack_group}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E5E7EB] text-[#4B5563]">
-                              Nonaktif
-                            </span>
-                          </div>
-                          <h3 className="text-base font-bold text-[#52655A] mt-1 truncate">
-                            {box.name}
-                          </h3>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => openEditBoxModal(box)}
-                          aria-label={`Edit ${box.name}`}
-                          title="Edit boks"
-                          className="w-9 h-9 rounded-xl bg-[#FFFFFF] border border-[#D6E4DC] text-[#52655A] hover:text-[#1F6E43] inline-flex items-center justify-center shrink-0 cursor-pointer"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="px-2.5 py-1 rounded-full text-[13px] font-extrabold bg-[#E0E7E2] text-[#52655A] truncate">
+                          {shortTitle}
+                        </span>
+                        <ChevronRight
+                          className="w-4.5 h-4.5 text-[#7A8F82] shrink-0"
+                          aria-hidden="true"
+                        />
                       </div>
 
-                      <p className="text-xs text-[#52655A]">
-                        Boks dinonaktifkan sementara (riwayat batch tetap
-                        tersimpan).
-                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <MaggotCircleIcon
+                          variant="empty"
+                          className="w-13 h-13 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-lg font-extrabold text-[#52655A] leading-tight">
+                            Nonaktif
+                          </p>
+                          <p className="text-[13px] font-semibold text-[#7A8F82] truncate">
+                            {box.rack_group}
+                          </p>
+                        </div>
+                      </div>
 
-                      <button
-                        type="button"
-                        disabled={reactivatingBoxId === box.id}
-                        onClick={() => void handleQuickReactivateBox(box)}
-                        className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFFFFF] border border-[#1F6E43] text-[#1F6E43] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#EAF3EE] transition cursor-pointer disabled:opacity-60"
-                      >
-                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                        <span>
-                          {reactivatingBoxId === box.id
-                            ? "Mengaktifkan..."
-                            : "Aktifkan Kembali"}
-                        </span>
-                      </button>
-                    </article>
+                      <div className="text-[13px] font-bold text-[#1E7E45] flex items-center gap-1">
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Tap untuk aktifkan</span>
+                      </div>
+                    </button>
                   );
                 }
 
-                // Active box WITH active batch
+                // Active box WITH batch
                 if (batch) {
-                  const phaseStyle = getPhaseStyle(batch.phase);
+                  const visual = getBoxCardVisual(batch.phase, batch.age_days);
                   const progressPct = Math.min(
                     100,
-                    Math.max(4, Math.round((batch.age_days / 21) * 100)),
+                    Math.max(8, Math.round((batch.age_days / 21) * 100)),
                   );
 
                   return (
-                    <article
+                    <button
                       key={box.id}
-                      className={`rounded-2xl bg-[#FFFFFF] border p-4 flex flex-col justify-between gap-3 ${phaseStyle.cardBorder}`}
+                      type="button"
+                      onClick={() => setSelectedBox(box)}
+                      className={`rounded-3xl border p-3.5 text-left flex flex-col justify-between gap-2.5 shadow-[0_2px_8px_rgba(20,41,30,0.04)] active:scale-[0.98] transition cursor-pointer ${visual.cardClass}`}
                     >
-                      <div className="space-y-3">
-                        {/* Header */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#EAF3EE] text-[#1F6E43]">
-                                {box.code}
-                              </span>
-                              <span className="text-xs font-semibold text-[#52655A]">
-                                {box.rack_group}
-                              </span>
-                            </div>
-                            <h3 className="text-base font-bold text-[#1A241E] mt-1 truncate">
-                              {box.name}
-                            </h3>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => openEditBoxModal(box)}
-                            aria-label={`Edit ${box.name}`}
-                            title="Edit boks"
-                            className="w-9 h-9 rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-[#52655A] hover:text-[#1F6E43] hover:bg-[#EAF3EE] inline-flex items-center justify-center shrink-0 cursor-pointer"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        {/* Phase Badge */}
-                        <div>
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${phaseStyle.badgeClass}`}
-                          >
-                            {batch.phase === "overdue" && (
-                              <AlertTriangle className="w-3.5 h-3.5" />
-                            )}
-                            <span>{phaseStyle.label}</span>
-                          </span>
-                        </div>
-
-                        {/* Progress Bar & Cycle Info */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-[#1A241E]">
-                              Hari ke-{batch.age_days} / 21
-                            </span>
-                            <span className="text-[#52655A] font-semibold">
-                              {batch.egg_gram !== null
-                                ? `${batch.egg_gram} gram telur`
-                                : "Telur: -"}
-                            </span>
-                          </div>
-                          <div
-                            className="w-full h-2.5 rounded-full bg-[#EAF3EE] overflow-hidden"
-                            role="progressbar"
-                            aria-valuenow={Math.min(batch.age_days, 21)}
-                            aria-valuemin={0}
-                            aria-valuemax={21}
-                          >
-                            <div
-                              className={`h-full rounded-full transition-all ${phaseStyle.barClass}`}
-                              style={{ width: `${progressPct}%` }}
-                            />
-                          </div>
-                          <p className="text-[11px] font-medium text-[#52655A]">
-                            Mulai: {formatDateId(batch.start_date)}
-                            {batch.notes ? ` • Catatan: ${batch.notes}` : ""}
-                          </p>
-                        </div>
-
-                        {/* Reminder Text Box */}
-                        <div
-                          className={`rounded-xl border px-3 py-2 text-xs leading-relaxed ${phaseStyle.reminderBoxClass}`}
+                      {/* Top row: Box pill + Chevron */}
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`px-3 py-1 rounded-full text-[13px] font-extrabold truncate ${visual.pillClass}`}
                         >
-                          {batch.reminder_text}
+                          {shortTitle}
+                        </span>
+                        <ChevronRight
+                          className="w-4.5 h-4.5 text-[#5D7767] shrink-0"
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      {/* Middle row: Maggot illustration + Huge H-day */}
+                      <div className="flex items-center gap-2.5 py-0.5">
+                        <MaggotCircleIcon
+                          variant={batch.phase}
+                          className="w-13 h-13 sm:w-14 sm:h-14 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[26px] sm:text-[28px] font-extrabold text-[#122D1D] leading-none tabular-nums">
+                            H{batch.age_days}
+                          </p>
+                          <p
+                            className={`text-[13px] font-bold mt-1 leading-tight truncate ${visual.subLineClass}`}
+                          >
+                            {visual.subLine}
+                          </p>
                         </div>
                       </div>
 
-                      {/* Touch-friendly actions */}
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => openHarvestModal(box)}
-                          className={`min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                            batch.phase === "harvest_ready" ||
-                            batch.phase === "overdue"
-                              ? "bg-[#1F6E43] text-white hover:bg-[#195A36]"
-                              : "bg-[#EAF3EE] text-[#1F6E43] border border-[#BFE0CD] hover:bg-[#DCECE3]"
-                          }`}
-                        >
-                          <PackageCheck
+                      {/* Progress Bar */}
+                      <div
+                        className={`w-full h-2 rounded-full overflow-hidden ${visual.barBgClass}`}
+                      >
+                        <div
+                          className={`h-full rounded-full ${visual.barFillClass}`}
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+
+                      {/* Footer 1-line status */}
+                      <div
+                        className={`flex items-center gap-1.5 text-[13px] font-bold ${visual.footerColor}`}
+                      >
+                        {visual.footerType === "check" ? (
+                          <CheckCircle2
                             className="w-4 h-4 shrink-0"
                             aria-hidden="true"
                           />
-                          <span>Tandai Panen</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openManageBatchModal(box)}
-                          className="min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-[#1A241E] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#EAF3EE] transition cursor-pointer"
-                        >
-                          <Edit3
-                            className="w-3.5 h-3.5 shrink-0"
+                        ) : visual.footerType === "bell" ? (
+                          <Bell
+                            className="w-4 h-4 shrink-0"
                             aria-hidden="true"
                           />
-                          <span>Kelola Batch</span>
-                        </button>
+                        ) : visual.footerType === "alert" ? (
+                          <AlertTriangle
+                            className="w-4 h-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <CalendarDays
+                            className="w-4 h-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="truncate">{visual.footerText}</span>
                       </div>
-                    </article>
+                    </button>
                   );
                 }
 
                 // Active box EMPTY
                 return (
-                  <article
+                  <button
                     key={box.id}
-                    className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 flex flex-col justify-between gap-3"
+                    type="button"
+                    onClick={() => setSelectedBox(box)}
+                    className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 text-left flex flex-col justify-between gap-2.5 shadow-[0_2px_8px_rgba(20,41,30,0.03)] hover:border-[#A7D9B8] active:scale-[0.98] transition cursor-pointer"
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#EAF3EE] text-[#1F6E43]">
-                              {box.code}
-                            </span>
-                            <span className="text-xs font-semibold text-[#52655A]">
-                              {box.rack_group}
-                            </span>
-                          </div>
-                          <h3 className="text-base font-bold text-[#1A241E] mt-1 truncate">
-                            {box.name}
-                          </h3>
-                        </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="px-3 py-1 rounded-full text-[13px] font-extrabold bg-[#E7F5EC] text-[#1A6B3C] truncate">
+                        {shortTitle}
+                      </span>
+                      <ChevronRight
+                        className="w-4.5 h-4.5 text-[#7A9484] shrink-0"
+                        aria-hidden="true"
+                      />
+                    </div>
 
-                        <button
-                          type="button"
-                          onClick={() => openEditBoxModal(box)}
-                          aria-label={`Edit ${box.name}`}
-                          title="Edit boks"
-                          className="w-9 h-9 rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-[#52655A] hover:text-[#1F6E43] hover:bg-[#EAF3EE] inline-flex items-center justify-center shrink-0 cursor-pointer"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <div className="rounded-xl bg-[#F8FAF9] border border-dashed border-[#C6DFD1] px-3 py-3 text-center">
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EAF3EE] text-[#2E8B57]">
-                          Kosong - Siap Diisi
-                        </span>
-                        <p className="text-xs text-[#52655A] mt-1.5">
-                          Belum ada batch aktif di boks ini.
+                    <div className="flex items-center gap-2.5 py-0.5">
+                      <MaggotCircleIcon
+                        variant="empty"
+                        className="w-13 h-13 sm:w-14 sm:h-14 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-lg font-extrabold text-[#3A5344] leading-tight">
+                          Kosong
+                        </p>
+                        <p className="text-[13px] font-semibold text-[#668070] truncate">
+                          {box.rack_group}
                         </p>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => openStartBatchModal(box)}
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#1F6E43] text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#195A36] active:scale-[0.99] transition cursor-pointer"
-                    >
-                      <Play className="w-4 h-4" aria-hidden="true" />
-                      <span>Mulai Batch Baru</span>
-                    </button>
-                  </article>
+                    <div className="w-full h-2 rounded-full bg-[#EDF3EF]" />
+
+                    <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#1E7E45]">
+                      <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Mulai Siklus</span>
+                    </div>
+                  </button>
                 );
               })}
             </div>
           )}
+
+          {/* 4. Pengingat Penting Banner (Matching Reference's Sunny Amber Footer Card) */}
+          <section
+            aria-label="Pengingat penting boks"
+            className={`rounded-3xl border p-4 flex items-center justify-between gap-3 ${
+              topReminder?.severity === "danger"
+                ? "bg-[#FEE7E5] border-[#F7B2AC]"
+                : "bg-[#FEF4D6] border-[#F5CF6E]"
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
+                  topReminder?.severity === "danger"
+                    ? "bg-[#DC2626] text-white"
+                    : "bg-[#EB9611] text-white"
+                }`}
+              >
+                <Bell className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3
+                  className={`text-base font-extrabold leading-snug ${
+                    topReminder?.severity === "danger"
+                      ? "text-[#8F1D1D]"
+                      : "text-[#6D3B05]"
+                  }`}
+                >
+                  Pengingat Penting
+                </h3>
+                <p
+                  className={`text-sm font-semibold leading-snug line-clamp-2 ${
+                    topReminder?.severity === "danger"
+                      ? "text-[#6B2121]"
+                      : "text-[#7A4B11]"
+                  }`}
+                >
+                  {topReminder
+                    ? getShortReminderText(topReminder)
+                    : nextHarvestBox && nextHarvestBox.active_batch
+                      ? `${getShortBoxTitle(nextHarvestBox)} panen sekitar ${Math.max(1, 21 - nextHarvestBox.active_batch.age_days)} hari lagi.`
+                      : "Semua boks aman. Tap boks kosong untuk mulai siklus."}
+                </p>
+              </div>
+            </div>
+
+            {reminders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowRemindersModal(true)}
+                className="shrink-0 min-h-[42px] px-3.5 rounded-full bg-[#FFFFFF] border border-[#E8C567] text-[#6D3B05] text-[13px] font-extrabold inline-flex items-center gap-1 shadow-xs hover:bg-[#FFFDF6] active:scale-95 transition cursor-pointer"
+              >
+                <span>Detail</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </section>
         </div>
       ) : (
         /* ==================== SUB-TAB 2: JADWAL PIKET HARIAN ==================== */
         <div className="space-y-4">
-          {/* Kartu Piket Hari Ini */}
+          {/* Hero Piket Hari Ini */}
           <section
             aria-label="Petugas piket hari ini"
-            className="rounded-2xl bg-[#FFFFFF] border border-[#BFE0CD] p-4 space-y-3.5"
+            className="rounded-3xl bg-gradient-to-br from-[#F2EEFE] via-[#F7F4FF] to-[#EAF7EE] border border-[#DBD2FA] p-4 sm:p-5 space-y-3.5"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-[#1F6E43] text-white flex items-center justify-center shrink-0">
-                  <Calendar className="w-4 h-4" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-[#7C3AED] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Calendar className="w-5.5 h-5.5" aria-hidden="true" />
                 </div>
-                <div>
-                  <h2 className="text-base font-bold text-[#1A241E]">
+                <div className="min-w-0">
+                  <h2 className="text-lg font-extrabold text-[#1A1A2E] leading-tight">
                     Piket Hari Ini
                   </h2>
-                  <p className="text-xs font-medium text-[#2E8B57]">
+                  <p className="text-sm font-semibold text-[#5B4582] truncate">
                     {todayPickets
-                      ? `${todayPickets.day_of_week}, ${formatDateId(todayPickets.date_wib)} (WIB)`
-                      : "Zona waktu WIB"}
+                      ? `${todayPickets.day_of_week}, ${formatDateId(todayPickets.date_wib)}`
+                      : "Jadwal harian"}
                   </p>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => openAddPicketModal(todayPickets?.day_of_week)}
-                className="min-h-[40px] px-3 rounded-xl bg-[#1F6E43] text-white text-xs font-bold inline-flex items-center gap-1 hover:bg-[#195A36] transition shrink-0 cursor-pointer"
+                className="min-h-[42px] px-3.5 rounded-full bg-[#1F8449] text-white text-sm font-extrabold inline-flex items-center gap-1.5 shadow-xs hover:bg-[#196E3C] active:scale-95 transition shrink-0 cursor-pointer"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Tambah Jadwal</span>
+                <Plus className="w-4.5 h-4.5" aria-hidden="true" />
+                <span>Tambah</span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Shift Hari Sekolah */}
-              <div className="rounded-xl bg-[#EAF3EE] border border-[#C6DFD1] p-3.5 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#1F6E43]">
-                  <School className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Shift Hari Sekolah</span>
+              {/* Shift Sekolah */}
+              <div className="rounded-2xl bg-[#E7F5FF] border border-[#B3DDFC] p-3.5 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#075985]">
+                  <School className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+                  <span>Shift Sekolah</span>
                 </div>
                 {todayPickets && todayPickets.sekolah.length > 0 ? (
-                  <ul className="space-y-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {todayPickets.sekolah.map((p) => (
-                      <li
+                      <span
                         key={p.id}
-                        className="rounded-lg bg-[#FFFFFF] px-3 py-2 text-sm font-bold text-[#1A241E] border border-[#D6E4DC]"
+                        className="px-3 py-1.5 rounded-xl bg-[#FFFFFF] text-[15px] font-extrabold text-[#123321] shadow-2xs"
                       >
                         {p.pic_name}
-                      </li>
+                      </span>
                     ))}
-                  </ul>
+                  </div>
                 ) : (
-                  <p className="text-xs text-[#52655A] italic">
-                    Belum ada petugas terdaftar untuk shift sekolah hari ini.
+                  <p className="text-sm font-medium text-[#3B6A86]">
+                    Belum ada petugas hari ini
                   </p>
                 )}
               </div>
 
-              {/* Shift Hari Libur / Akhir Pekan */}
-              <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3.5 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#B45309]">
-                  <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Shift Hari Libur / Akhir Pekan</span>
+              {/* Shift Libur */}
+              <div className="rounded-2xl bg-[#FEF5D6] border border-[#F5CF6E] p-3.5 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#92400E]">
+                  <Sun className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+                  <span>Shift Libur</span>
                 </div>
                 {todayPickets && todayPickets.libur.length > 0 ? (
-                  <ul className="space-y-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {todayPickets.libur.map((p) => (
-                      <li
+                      <span
                         key={p.id}
-                        className="rounded-lg bg-[#FFFFFF] px-3 py-2 text-sm font-bold text-[#1A241E] border border-[#FDE68A]"
+                        className="px-3 py-1.5 rounded-xl bg-[#FFFFFF] text-[15px] font-extrabold text-[#123321] shadow-2xs"
                       >
                         {p.pic_name}
-                      </li>
+                      </span>
                     ))}
-                  </ul>
+                  </div>
                 ) : (
-                  <p className="text-xs text-[#92400E] italic">
-                    Belum ada kader cadangan terdaftar untuk hari libur hari
-                    ini.
+                  <p className="text-sm font-medium text-[#8A5A12]">
+                    Belum ada kader cadangan
                   </p>
                 )}
               </div>
             </div>
           </section>
 
-          {/* Daftar Jadwal Mingguan */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3.5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div>
-                <h2 className="text-base font-bold text-[#1A241E]">
-                  Jadwal Mingguan (Senin – Minggu)
-                </h2>
-                <p className="text-xs text-[#52655A]">
-                  Pastikan setiap hari memiliki petugas sekolah & cadangan libur
-                </p>
-              </div>
+          {/* Jadwal Mingguan */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 space-y-3.5 shadow-[0_2px_10px_rgba(20,41,30,0.03)]">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-lg font-extrabold text-[#14291E]">
+                Jadwal Senin – Minggu
+              </h2>
 
-              {/* Shift Filter */}
               <div className="inline-flex items-center gap-1.5">
                 {(
                   [
@@ -1353,10 +1301,10 @@ export function BoxesPage({
                       key={item.id}
                       type="button"
                       onClick={() => setShiftFilter(item.id)}
-                      className={`min-h-[36px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                      className={`min-h-[38px] px-3 rounded-full text-[13px] font-bold border transition cursor-pointer ${
                         active
-                          ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                          : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC] hover:bg-[#EAF3EE]"
+                          ? "bg-[#1F8449] text-white border-[#1F8449]"
+                          : "bg-[#F6FAF4] text-[#2F4D3C] border-[#D5E6DA] hover:bg-[#EAF6EE]"
                       }`}
                     >
                       {item.label}
@@ -1372,19 +1320,19 @@ export function BoxesPage({
                 return (
                   <div
                     key={day}
-                    className={`rounded-xl border p-3 space-y-2 ${
+                    className={`rounded-2xl border p-3.5 space-y-2.5 ${
                       isToday
-                        ? "bg-[#F4FAF6] border-[#2E8B57]"
-                        : "bg-[#F8FAF9] border-[#D6E4DC]"
+                        ? "bg-[#EDF9F0] border-[#66BA83]"
+                        : "bg-[#F8FBF8] border-[#E0ECE3]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-[#1A241E]">
+                        <h3 className="text-base font-extrabold text-[#14291E]">
                           {day}
                         </h3>
                         {isToday && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1F6E43] text-white">
+                          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-extrabold bg-[#1F8449] text-white">
                             Hari Ini
                           </span>
                         )}
@@ -1392,49 +1340,49 @@ export function BoxesPage({
                       <button
                         type="button"
                         onClick={() => openAddPicketModal(day)}
-                        className="text-xs font-bold text-[#1F6E43] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[34px] px-2.5 rounded-xl bg-[#FFFFFF] border border-[#C6E4D0] text-[13px] font-extrabold text-[#1E7E45] inline-flex items-center gap-1 hover:bg-[#E7F6EC] cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-4 h-4" />
                         <span>Tambah</span>
                       </button>
                     </div>
 
                     {items.length === 0 ? (
-                      <p className="text-xs text-[#52655A] italic">
-                        Belum ada petugas piket.
+                      <p className="text-sm text-[#5D7667]">
+                        Belum ada petugas.
                       </p>
                     ) : (
-                      <ul className="space-y-1.5">
+                      <ul className="space-y-2">
                         {items.map((picket) => (
                           <li
                             key={picket.id}
-                            className="rounded-lg bg-[#FFFFFF] border border-[#D6E4DC] px-3 py-2 flex items-center justify-between gap-2"
+                            className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] px-3.5 py-2.5 flex items-center justify-between gap-2"
                           >
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                                className={`px-2.5 py-1 rounded-full text-[13px] font-bold shrink-0 ${
                                   picket.shift_type === "sekolah"
-                                    ? "bg-[#EAF3EE] text-[#1F6E43]"
-                                    : "bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]"
+                                    ? "bg-[#E0F2FE] text-[#075985]"
+                                    : "bg-[#FEF3C7] text-[#92400E]"
                                 }`}
                               >
                                 {picket.shift_type === "sekolah"
                                   ? "Sekolah"
                                   : "Libur"}
                               </span>
-                              <span className="text-sm font-semibold text-[#1A241E] truncate">
+                              <span className="text-[15px] font-bold text-[#14291E] truncate">
                                 {picket.pic_name}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => openEditPicketModal(picket)}
-                                aria-label={`Edit jadwal ${picket.pic_name}`}
-                                className="w-8 h-8 rounded-lg bg-[#F8FAF9] border border-[#D6E4DC] text-[#52655A] hover:text-[#1F6E43] inline-flex items-center justify-center cursor-pointer"
+                                aria-label={`Edit ${picket.pic_name}`}
+                                className="w-10 h-10 rounded-xl bg-[#F4FAF6] border border-[#D4E6DA] text-[#355A44] hover:text-[#1F8449] inline-flex items-center justify-center cursor-pointer"
                               >
-                                <Pencil className="w-3.5 h-3.5" />
+                                <Pencil className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -1442,10 +1390,10 @@ export function BoxesPage({
                                   setModalError(null);
                                   setDeletingPicket(picket);
                                 }}
-                                aria-label={`Hapus jadwal ${picket.pic_name}`}
-                                className="w-8 h-8 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2] inline-flex items-center justify-center cursor-pointer"
+                                aria-label={`Hapus ${picket.pic_name}`}
+                                className="w-10 h-10 rounded-xl bg-[#FEE7E5] border border-[#F8C2BD] text-[#DC2626] hover:bg-[#FDD5D1] inline-flex items-center justify-center cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </li>
@@ -1460,6 +1408,261 @@ export function BoxesPage({
         </div>
       )}
 
+      {/* ==================== SHEET: DETAIL & AKSI BOKS ==================== */}
+      {selectedBox && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="box-detail-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedBox(null);
+          }}
+        >
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <MaggotCircleIcon
+                  variant={
+                    !selectedBox.is_active || !selectedBox.active_batch
+                      ? "empty"
+                      : selectedBox.active_batch.phase
+                  }
+                  className="w-14 h-14 shrink-0"
+                />
+                <div className="min-w-0">
+                  <h3
+                    id="box-detail-title"
+                    className="text-xl font-extrabold text-[#123321] truncate"
+                  >
+                    {selectedBox.name}
+                  </h3>
+                  <p className="text-sm font-semibold text-[#4B6656]">
+                    {selectedBox.code} • {selectedBox.rack_group}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedBox(null)}
+                aria-label="Tutup"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {!selectedBox.is_active ? (
+              <div className="space-y-3">
+                <div className="rounded-2xl bg-[#F4F6F5] border border-[#DCE4DF] p-4 text-sm font-medium text-[#4B6656]">
+                  Boks ini sedang nonaktif. Riwayat panen sebelumnya tetap aman
+                  tersimpan.
+                </div>
+                <button
+                  type="button"
+                  disabled={reactivatingBoxId === selectedBox.id}
+                  onClick={() => void handleQuickReactivateBox(selectedBox)}
+                  className="w-full min-h-[50px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-[#196E3C] cursor-pointer disabled:opacity-60"
+                >
+                  <RotateCcw className="w-5 h-5" />
+                  <span>
+                    {reactivatingBoxId === selectedBox.id
+                      ? "Mengaktifkan..."
+                      : "Aktifkan Boks Kembali"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditBoxModal(selectedBox)}
+                  className="w-full min-h-[48px] rounded-2xl bg-[#F3F8F5] border border-[#D4E6DA] text-[#1C4D30] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Pencil className="w-4 h-4" />
+                  <span>Ubah Nama / Rak Boks</span>
+                </button>
+              </div>
+            ) : selectedBox.active_batch ? (
+              (() => {
+                const batch = selectedBox.active_batch;
+                const visual = getBoxCardVisual(batch.phase, batch.age_days);
+                return (
+                  <div className="space-y-3.5">
+                    <div className="rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`px-3 py-1 rounded-full text-[13px] font-extrabold ${visual.phaseBadge}`}
+                        >
+                          {visual.phaseLabel}
+                        </span>
+                        <span className="text-lg font-extrabold text-[#123321]">
+                          Hari ke-{batch.age_days} / 21
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-sm font-semibold text-[#3C5647] pt-1">
+                        <div>
+                          Mulai:{" "}
+                          <strong className="text-[#123321]">
+                            {formatDateId(batch.start_date)}
+                          </strong>
+                        </div>
+                        <div>
+                          Telur:{" "}
+                          <strong className="text-[#123321]">
+                            {batch.egg_gram !== null
+                              ? `${batch.egg_gram} gram`
+                              : "-"}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <p className="rounded-xl bg-[#FFFFFF] border border-[#DCEAE0] px-3.5 py-2.5 text-sm font-medium text-[#24402F] leading-relaxed">
+                        {batch.reminder_text}
+                      </p>
+
+                      {batch.notes && (
+                        <p className="text-sm text-[#4B6656]">
+                          <strong>Catatan:</strong> {batch.notes}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openHarvestModal(selectedBox)}
+                        className="w-full min-h-[52px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-[#196E3C] active:scale-[0.99] transition cursor-pointer"
+                      >
+                        <PackageCheck className="w-5 h-5" aria-hidden="true" />
+                        <span>Tandai Sudah Panen</span>
+                      </button>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => openManageBatchModal(selectedBox)}
+                          className="min-h-[48px] px-3 rounded-2xl bg-[#DFF1FE] border border-[#B3DDFC] text-[#075985] text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" aria-hidden="true" />
+                          <span>Catatan / Batal</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditBoxModal(selectedBox)}
+                          className="min-h-[48px] px-3 rounded-2xl bg-[#F3F8F5] border border-[#D4E6DA] text-[#1F5A37] text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Pencil className="w-4 h-4" aria-hidden="true" />
+                          <span>Ubah Boks</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="space-y-3">
+                <div className="rounded-2xl bg-[#F4FAF5] border border-[#DCEAE0] p-4 text-center space-y-1">
+                  <p className="text-base font-extrabold text-[#165C33]">
+                    Boks Kosong — Siap Diisi
+                  </p>
+                  <p className="text-sm text-[#4B6656]">
+                    Mulai siklus baru saat telur BSF dimasukkan ke boks ini.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openStartBatchModal(selectedBox)}
+                  className="w-full min-h-[52px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-[#196E3C] active:scale-[0.99] transition cursor-pointer"
+                >
+                  <Play className="w-5 h-5" aria-hidden="true" />
+                  <span>Mulai Siklus Baru</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openEditBoxModal(selectedBox)}
+                  className="w-full min-h-[48px] rounded-2xl bg-[#F3F8F5] border border-[#D4E6DA] text-[#1F5A37] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Pencil className="w-4 h-4" aria-hidden="true" />
+                  <span>Ubah Nama / Rak Boks</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: DETAIL PENGINGAT PENTING ==================== */}
+      {showRemindersModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reminders-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowRemindersModal(false);
+          }}
+        >
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-10 h-10 rounded-2xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center">
+                  <Bell className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <h3
+                  id="reminders-modal-title"
+                  className="text-lg font-extrabold text-[#14291E]"
+                >
+                  Pengingat ({reminders.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRemindersModal(false)}
+                aria-label="Tutup"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <ul className="space-y-2.5">
+              {reminders.map((item) => {
+                const badge = getReminderBadge(item.severity);
+                return (
+                  <li
+                    key={`${item.batch_id}-${item.category}-${item.kasgot_ready_date ?? ""}`}
+                    className={`rounded-2xl border p-3.5 space-y-1.5 ${badge.rowClass}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-base font-extrabold text-[#14291E]">
+                        {item.box_name} • H{item.age_days}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${badge.badgeClass}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </div>
+                    <p className="text-sm font-medium text-[#2A3F32] leading-relaxed">
+                      {item.reminder_text}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <button
+              type="button"
+              onClick={() => setShowRemindersModal(false)}
+              className="w-full min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ==================== MODAL: TAMBAH BOKS ==================== */}
       {showAddBoxModal && (
         <div
@@ -1468,30 +1671,36 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="add-box-title"
         >
-          <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 id="add-box-title" className="text-base font-bold text-[#1A241E]">
-                Tambah Boks Biopond Baru
+              <h3
+                id="add-box-title"
+                className="text-lg font-extrabold text-[#14291E]"
+              >
+                Tambah Boks Baru
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddBoxModal(false)}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-lg bg-[#F8FAF9] text-[#52655A] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
 
-            <form onSubmit={(e) => void handleCreateBox(e)} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+            <form
+              onSubmit={(e) => void handleCreateBox(e)}
+              className="space-y-3.5"
+            >
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Kode Boks
                 </label>
                 <input
@@ -1500,12 +1709,12 @@ export function BoxesPage({
                   value={addBoxCode}
                   onChange={(e) => setAddBoxCode(e.target.value)}
                   placeholder="Contoh: BOX-13"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Nama Boks
                 </label>
                 <input
@@ -1514,13 +1723,13 @@ export function BoxesPage({
                   value={addBoxName}
                   onChange={(e) => setAddBoxName(e.target.value)}
                   placeholder="Contoh: Boks 13"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#1A241E]">
-                  Grup Rak
+                <label className="block text-sm font-bold text-[#14291E]">
+                  Lokasi Rak
                 </label>
                 <input
                   type="text"
@@ -1528,7 +1737,7 @@ export function BoxesPage({
                   value={addBoxRack}
                   onChange={(e) => setAddBoxRack(e.target.value)}
                   placeholder="Contoh: Rak E"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
                 {rackGroups.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -1537,10 +1746,10 @@ export function BoxesPage({
                         key={rack}
                         type="button"
                         onClick={() => setAddBoxRack(rack)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-full text-[13px] font-bold border cursor-pointer ${
                           addBoxRack === rack
-                            ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                            : "bg-[#EAF3EE] text-[#1F6E43] border-[#C6DFD1]"
+                            ? "bg-[#1F8449] text-white border-[#1F8449]"
+                            : "bg-[#E7F5EC] text-[#1B6E3D] border-[#C3E5CE]"
                         }`}
                       >
                         {rack}
@@ -1550,20 +1759,20 @@ export function BoxesPage({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddBoxModal(false)}
-                  className="min-h-[44px] rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-sm font-bold text-[#52655A] cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingBox}
-                  className="min-h-[44px] rounded-xl bg-[#1F6E43] text-white text-sm font-bold hover:bg-[#195A36] disabled:opacity-60 cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-60 cursor-pointer"
                 >
-                  {isSubmittingBox ? "Menyimpan..." : "Simpan Boks"}
+                  {isSubmittingBox ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>
             </form>
@@ -1579,35 +1788,41 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="edit-box-title"
         >
-          <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-extrabold text-[#1F6E43]">
-                  {editingBox.code}
-                </span>
-                <h3 id="edit-box-title" className="text-base font-bold text-[#1A241E]">
-                  Edit Boks Biopond
+                <h3
+                  id="edit-box-title"
+                  className="text-lg font-extrabold text-[#14291E]"
+                >
+                  Ubah {editingBox.name}
                 </h3>
+                <p className="text-sm font-semibold text-[#4B6656]">
+                  Kode: {editingBox.code}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingBox(null)}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-lg bg-[#F8FAF9] text-[#52655A] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
 
-            <form onSubmit={(e) => void handleUpdateBox(e)} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+            <form
+              onSubmit={(e) => void handleUpdateBox(e)}
+              className="space-y-3.5"
+            >
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Nama Boks
                 </label>
                 <input
@@ -1615,61 +1830,60 @@ export function BoxesPage({
                   required
                   value={editBoxName}
                   onChange={(e) => setEditBoxName(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
-                  Grup Rak
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
+                  Lokasi Rak
                 </label>
                 <input
                   type="text"
                   required
                   value={editBoxRack}
                   onChange={(e) => setEditBoxRack(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3 flex items-center justify-between gap-3">
+              <div className="rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold text-[#1A241E]">
+                  <p className="text-sm font-extrabold text-[#14291E]">
                     Status Boks
                   </p>
-                  <p className="text-[11px] text-[#52655A]">
-                    Nonaktifkan jika boks sedang diperbaiki tanpa menghapus
-                    riwayat.
+                  <p className="text-[13px] text-[#4B6656]">
+                    Matikan jika boks rusak
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditBoxActive((prev) => !prev)}
-                  className={`min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border shrink-0 cursor-pointer ${
+                  className={`min-h-[42px] px-3.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-1.5 border shrink-0 cursor-pointer ${
                     editBoxActive
-                      ? "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]"
-                      : "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]"
+                      ? "bg-[#E2F5E8] text-[#1A6E3C] border-[#B6E3C6]"
+                      : "bg-[#FEE7E5] text-[#C82323] border-[#F7B2AC]"
                   }`}
                 >
-                  <Power className="w-3.5 h-3.5" />
+                  <Power className="w-4 h-4" />
                   <span>{editBoxActive ? "Aktif" : "Nonaktif"}</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setEditingBox(null)}
-                  className="min-h-[44px] rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-sm font-bold text-[#52655A] cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingBox}
-                  className="min-h-[44px] rounded-xl bg-[#1F6E43] text-white text-sm font-bold hover:bg-[#195A36] disabled:opacity-60 cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-60 cursor-pointer"
                 >
-                  {isSubmittingBox ? "Menyimpan..." : "Simpan Perubahan"}
+                  {isSubmittingBox ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>
             </form>
@@ -1677,7 +1891,7 @@ export function BoxesPage({
         </div>
       )}
 
-      {/* ==================== MODAL: MULAI BATCH BARU ==================== */}
+      {/* ==================== MODAL: MULAI SIKLUS BARU ==================== */}
       {startingBatchBox && (
         <div
           className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -1685,38 +1899,41 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="start-batch-title"
         >
-          <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-extrabold text-[#1F6E43]">
-                  {startingBatchBox.code} • {startingBatchBox.rack_group}
-                </span>
                 <h3
                   id="start-batch-title"
-                  className="text-base font-bold text-[#1A241E]"
+                  className="text-lg font-extrabold text-[#14291E]"
                 >
-                  Mulai Batch Baru ({startingBatchBox.name})
+                  Mulai Siklus — {startingBatchBox.name}
                 </h3>
+                <p className="text-sm font-semibold text-[#4B6656]">
+                  {startingBatchBox.rack_group}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setStartingBatchBox(null)}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-lg bg-[#F8FAF9] text-[#52655A] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
 
-            <form onSubmit={(e) => void handleStartBatch(e)} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+            <form
+              onSubmit={(e) => void handleStartBatch(e)}
+              className="space-y-3.5"
+            >
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Tanggal Mulai (Hari ke-1)
                 </label>
                 <input
@@ -1724,13 +1941,13 @@ export function BoxesPage({
                   required
                   value={batchStartDate}
                   onChange={(e) => setBatchStartDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
-                  Jumlah Telur BSF (gram)
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
+                  Jumlah Telur (gram)
                 </label>
                 <input
                   type="number"
@@ -1739,37 +1956,37 @@ export function BoxesPage({
                   value={batchEggGram}
                   onChange={(e) => setBatchEggGram(e.target.value)}
                   placeholder="Contoh: 3"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Catatan (Opsional)
                 </label>
                 <textarea
                   rows={2}
                   value={batchNotes}
                   onChange={(e) => setBatchNotes(e.target.value)}
-                  placeholder="Misal: Sumber telur kandang kawin A"
-                  className="w-full p-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  placeholder="Misal: Telur dari kandang kawin A"
+                  className="w-full p-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setStartingBatchBox(null)}
-                  className="min-h-[44px] rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-sm font-bold text-[#52655A] cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingBatch}
-                  className="min-h-[44px] rounded-xl bg-[#1F6E43] text-white text-sm font-bold hover:bg-[#195A36] disabled:opacity-60 cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-60 cursor-pointer"
                 >
-                  {isSubmittingBatch ? "Memulai..." : "Mulai Batch"}
+                  {isSubmittingBatch ? "Memulai..." : "Mulai Siklus"}
                 </button>
               </div>
             </form>
@@ -1777,7 +1994,7 @@ export function BoxesPage({
         </div>
       )}
 
-      {/* ==================== MODAL: TANDAI PANEN ==================== */}
+      {/* ==================== MODAL: KONFIRMASI PANEN ==================== */}
       {harvestingBox && harvestingBox.active_batch && (
         <div
           className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -1785,36 +2002,36 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="harvest-batch-title"
         >
-          <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-extrabold text-[#1F6E43]">
-                  {harvestingBox.code} • Hari ke-{harvestingBox.active_batch.age_days}
-                </span>
                 <h3
                   id="harvest-batch-title"
-                  className="text-base font-bold text-[#1A241E]"
+                  className="text-lg font-extrabold text-[#14291E]"
                 >
-                  Konfirmasi Panen ({harvestingBox.name})
+                  Panen {harvestingBox.name}
                 </h3>
+                <p className="text-sm font-semibold text-[#1E7E45]">
+                  Umur larva: Hari ke-{harvestingBox.active_batch.age_days}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setHarvestingBox(null)}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-lg bg-[#F8FAF9] text-[#52655A] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#EAF3EE] border border-[#BFE0CD] p-3 text-xs text-[#1F6E43] leading-relaxed">
-              Pastikan sekitar <strong>10% prepupa</strong> disisihkan ke kandang
-              kawin agar siklus telur BSF tetap berkelanjutan.
+            <div className="rounded-2xl bg-[#E7F6EC] border border-[#B8E3C6] p-3.5 text-sm font-semibold text-[#165C33] leading-relaxed">
+              Sisihkan sekitar <strong>10% prepupa</strong> ke kandang kawin
+              agar telur terus tersedia.
             </div>
 
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
@@ -1823,8 +2040,8 @@ export function BoxesPage({
               onSubmit={(e) => void handleConfirmHarvest(e)}
               className="space-y-3.5"
             >
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Tanggal Panen
                 </label>
                 <input
@@ -1832,37 +2049,37 @@ export function BoxesPage({
                   required
                   value={harvestDate}
                   onChange={(e) => setHarvestDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Catatan Panen (Opsional)
                 </label>
                 <textarea
                   rows={2}
                   value={harvestNotes}
                   onChange={(e) => setHarvestNotes(e.target.value)}
-                  placeholder="Misal: Larva sehat, siap disangrai"
-                  className="w-full p-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  placeholder="Misal: Larva gemuk, siap disangrai"
+                  className="w-full p-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setHarvestingBox(null)}
-                  className="min-h-[44px] rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-sm font-bold text-[#52655A] cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingBatch}
-                  className="min-h-[44px] rounded-xl bg-[#1F6E43] text-white text-sm font-bold hover:bg-[#195A36] disabled:opacity-60 cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-60 cursor-pointer"
                 >
-                  {isSubmittingBatch ? "Menyimpan..." : "Tandai Panen"}
+                  {isSubmittingBatch ? "Menyimpan..." : "Selesai Panen"}
                 </button>
               </div>
             </form>
@@ -1870,7 +2087,7 @@ export function BoxesPage({
         </div>
       )}
 
-      {/* ==================== MODAL: KELOLA BATCH ==================== */}
+      {/* ==================== MODAL: KELOLA CATATAN / BATAL SIKLUS ==================== */}
       {managingBox && managingBox.active_batch && (
         <div
           className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -1878,31 +2095,31 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="manage-batch-title"
         >
-          <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-extrabold text-[#1F6E43]">
-                  {managingBox.code} • Hari ke-{managingBox.active_batch.age_days}
-                </span>
                 <h3
                   id="manage-batch-title"
-                  className="text-base font-bold text-[#1A241E]"
+                  className="text-lg font-extrabold text-[#14291E]"
                 >
-                  Kelola Batch ({managingBox.name})
+                  Catatan {managingBox.name}
                 </h3>
+                <p className="text-sm font-semibold text-[#4B6656]">
+                  Hari ke-{managingBox.active_batch.age_days}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setManagingBox(null)}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-lg bg-[#F8FAF9] text-[#52655A] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
@@ -1911,49 +2128,48 @@ export function BoxesPage({
               onSubmit={(e) => void handleSaveBatchNotes(e)}
               className="space-y-3.5"
             >
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
-                  Catatan Batch
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
+                  Catatan Harian
                 </label>
                 <textarea
                   rows={3}
                   value={manageNotes}
                   onChange={(e) => setManageNotes(e.target.value)}
-                  placeholder="Tulis catatan kondisi media, pakan, atau observasi larva..."
-                  className="w-full p-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  placeholder="Tulis catatan kondisi pakan atau larva..."
+                  className="w-full p-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmittingBatch}
-                className="w-full min-h-[44px] rounded-xl bg-[#1F6E43] text-white text-sm font-bold hover:bg-[#195A36] disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-60 cursor-pointer"
               >
                 {isSubmittingBatch ? "Menyimpan..." : "Simpan Catatan"}
               </button>
             </form>
 
-            {/* Cancel batch section */}
-            <div className="pt-3 border-t border-[#E6EFEA] space-y-2">
+            <div className="pt-3 border-t border-[#E6EFEA]">
               {!confirmCancelBatch ? (
                 <button
                   type="button"
                   onClick={() => setConfirmCancelBatch(true)}
-                  className="w-full min-h-[42px] rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold hover:bg-[#FEE2E2] cursor-pointer"
+                  className="w-full min-h-[46px] rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] text-[#C82323] text-sm font-extrabold hover:bg-[#FDD8D5] cursor-pointer"
                 >
-                  Batalkan Batch Ini
+                  Batalkan Siklus Ini
                 </button>
               ) : (
-                <div className="rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] p-3 space-y-2.5">
-                  <p className="text-xs font-semibold text-[#991B1B]">
-                    Yakin membatalkan batch aktif di {managingBox.code}? Boks
-                    akan kembali kosong dan siap diisi batch baru.
+                <div className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] p-3.5 space-y-3">
+                  <p className="text-sm font-bold text-[#8F1D1D]">
+                    Yakin membatalkan siklus di {managingBox.name}? Boks akan
+                    kembali kosong.
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setConfirmCancelBatch(false)}
-                      className="min-h-[38px] rounded-lg bg-[#FFFFFF] border border-[#D6E4DC] text-xs font-bold text-[#52655A] cursor-pointer"
+                      className="min-h-[42px] rounded-xl bg-[#FFFFFF] text-sm font-bold text-[#4B6656] cursor-pointer"
                     >
                       Tidak
                     </button>
@@ -1961,7 +2177,7 @@ export function BoxesPage({
                       type="button"
                       disabled={isSubmittingBatch}
                       onClick={() => void handleCancelBatch()}
-                      className="min-h-[38px] rounded-lg bg-[#DC2626] text-white text-xs font-bold hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
+                      className="min-h-[42px] rounded-xl bg-[#DC2626] text-white text-sm font-extrabold hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
                     >
                       Ya, Batalkan
                     </button>
@@ -1981,26 +2197,26 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="picket-modal-title"
         >
-          <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <h3
                 id="picket-modal-title"
-                className="text-base font-bold text-[#1A241E]"
+                className="text-lg font-extrabold text-[#14291E]"
               >
-                {editingPicket ? "Edit Jadwal Piket" : "Tambah Jadwal Piket"}
+                {editingPicket ? "Ubah Jadwal Piket" : "Tambah Jadwal Piket"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowPicketModal(false)}
                 aria-label="Tutup"
-                className="w-8 h-8 rounded-lg bg-[#F8FAF9] text-[#52655A] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
@@ -2009,14 +2225,14 @@ export function BoxesPage({
               onSubmit={(e) => void handleSubmitPicket(e)}
               className="space-y-3.5"
             >
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
                   Hari
                 </label>
                 <select
                   value={picketDay}
                   onChange={(e) => setPicketDay(e.target.value as DayOfWeek)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 >
                   {DAYS_OF_WEEK.map((d) => (
                     <option key={d} value={d}>
@@ -2026,66 +2242,66 @@ export function BoxesPage({
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-[#1A241E]">
-                  Nama Petugas / Kader
+              <div className="space-y-1.5">
+                <label className="block text-sm font-bold text-[#14291E]">
+                  Nama Petugas / Ibu Kader
                 </label>
                 <input
                   type="text"
                   required
                   value={picketName}
                   onChange={(e) => setPicketName(e.target.value)}
-                  placeholder="Contoh: Bu Siti / Regu Siswa 1"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F8FAF9] border border-[#C6DFD1] text-sm font-medium text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#1F6E43]"
+                  placeholder="Contoh: Bu Siti"
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-semibold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-bold text-[#1A241E]">
+                <span className="block text-sm font-bold text-[#14291E]">
                   Jenis Shift
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setPicketShift("sekolah")}
-                    className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[48px] px-3 rounded-2xl text-sm font-extrabold border inline-flex items-center justify-center gap-2 cursor-pointer ${
                       picketShift === "sekolah"
-                        ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                        : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC]"
+                        ? "bg-[#0284C7] text-white border-[#0284C7]"
+                        : "bg-[#F6FAF4] text-[#14291E] border-[#DCEAE0]"
                     }`}
                   >
-                    <School className="w-4 h-4" />
-                    <span>Hari Sekolah</span>
+                    <School className="w-4.5 h-4.5" />
+                    <span>Sekolah</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPicketShift("libur")}
-                    className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[48px] px-3 rounded-2xl text-sm font-extrabold border inline-flex items-center justify-center gap-2 cursor-pointer ${
                       picketShift === "libur"
                         ? "bg-[#D97706] text-white border-[#D97706]"
-                        : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC]"
+                        : "bg-[#F6FAF4] text-[#14291E] border-[#DCEAE0]"
                     }`}
                   >
-                    <Sun className="w-4 h-4" />
-                    <span>Hari Libur</span>
+                    <Sun className="w-4.5 h-4.5" />
+                    <span>Libur</span>
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowPicketModal(false)}
-                  className="min-h-[44px] rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-sm font-bold text-[#52655A] cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingPicket}
-                  className="min-h-[44px] rounded-xl bg-[#1F6E43] text-white text-sm font-bold hover:bg-[#195A36] disabled:opacity-60 cursor-pointer"
+                  className="min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-60 cursor-pointer"
                 >
-                  {isSubmittingPicket ? "Menyimpan..." : "Simpan Jadwal"}
+                  {isSubmittingPicket ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>
             </form>
@@ -2101,34 +2317,34 @@ export function BoxesPage({
           aria-modal="true"
           aria-labelledby="delete-picket-title"
         >
-          <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-5 space-y-4">
+          <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
             <h3
               id="delete-picket-title"
-              className="text-base font-bold text-[#1A241E]"
+              className="text-lg font-extrabold text-[#14291E]"
             >
               Hapus Jadwal Piket?
             </h3>
-            <p className="text-sm text-[#52655A]">
+            <p className="text-base text-[#4B6656]">
               Hapus{" "}
-              <strong className="text-[#1A241E]">
+              <strong className="text-[#14291E]">
                 {deletingPicket.pic_name}
               </strong>{" "}
-              dari jadwal hari{" "}
-              <strong className="text-[#1A241E]">
+              dari hari{" "}
+              <strong className="text-[#14291E]">
                 {deletingPicket.day_of_week}
-              </strong>{" "}
-              (shift {deletingPicket.shift_type})?
+              </strong>
+              ?
             </p>
             {modalError && (
-              <p className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#DC2626]">
+              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-3.5 py-2.5 text-sm font-bold text-[#B91C1C]">
                 {modalError}
               </p>
             )}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeletingPicket(null)}
-                className="min-h-[44px] rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] text-sm font-bold text-[#52655A] cursor-pointer"
+                className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
               >
                 Batal
               </button>
@@ -2136,7 +2352,7 @@ export function BoxesPage({
                 type="button"
                 disabled={isSubmittingPicket}
                 onClick={() => void handleConfirmDeletePicket()}
-                className="min-h-[44px] rounded-xl bg-[#DC2626] text-white text-sm font-bold hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl bg-[#DC2626] text-white text-base font-extrabold hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
               >
                 {isSubmittingPicket ? "Menghapus..." : "Hapus"}
               </button>
