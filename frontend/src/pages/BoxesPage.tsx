@@ -115,7 +115,7 @@ function getBoxCardVisual(phase: BatchPhase, ageDays: number) {
         barFillClass: "bg-[#DC2626]",
         subLine: "Segera panen!",
         subLineClass: "text-[#B91C1C]",
-        footerText: "Lewat jadwal panen",
+        footerText: "Lewat Panen",
         footerColor: "text-[#B91C1C]",
         footerType: "alert" as const,
         phaseLabel: "Lewat Panen",
@@ -128,12 +128,12 @@ function getBoxCardVisual(phase: BatchPhase, ageDays: number) {
         pillClass: "bg-[#1B7A43] text-white",
         barBgClass: "bg-[#C7E9D2]",
         barFillClass: "bg-[#1B7A43]",
-        subLine: ageDays >= 21 ? "Siap Panen!" : `(± ${daysLeft} hari lagi)`,
+        subLine: ageDays >= 21 ? "Siap Panen!" : `${daysLeft} hari lagi`,
         subLineClass: ageDays >= 21 ? "text-[#16793E]" : "text-[#2B583E]",
-        footerText: ageDays >= 21 ? "Panen Hari Ini" : "Siap Panen!",
+        footerText: ageDays >= 21 ? "Panen Hari Ini" : "Siap Panen",
         footerColor: ageDays >= 21 ? "text-[#16793E]" : "text-[#C96408]",
         footerType: ageDays >= 21 ? ("check" as const) : ("bell" as const),
-        phaseLabel: "Siap Panen (H18–21)",
+        phaseLabel: "Siap Panen",
         phaseBadge: "bg-[#FEF3C7] text-[#92400E]",
       };
     case "hatchery":
@@ -142,12 +142,12 @@ function getBoxCardVisual(phase: BatchPhase, ageDays: number) {
         pillClass: "bg-[#E0F2FE] text-[#075985]",
         barBgClass: "bg-[#E0F2FE]",
         barFillClass: "bg-[#0EA5E9]",
-        subLine: `(± ${daysLeft} hari lagi)`,
+        subLine: `${daysLeft} hari lagi`,
         subLineClass: "text-[#4D6A7B]",
-        footerText: ageDays >= 4 ? "Pindah ke Magobox" : "Fase Penetasan",
+        footerText: ageDays >= 4 ? "Pindah Boks" : "Penetasan",
         footerColor: ageDays >= 4 ? "text-[#0369A1]" : "text-[#4D6A7B]",
         footerType: ageDays >= 4 ? ("bell" as const) : ("calendar" as const),
-        phaseLabel: "Penetasan (H1–4)",
+        phaseLabel: "Penetasan",
         phaseBadge: "bg-[#E0F2FE] text-[#075985]",
       };
     case "feeding":
@@ -157,12 +157,12 @@ function getBoxCardVisual(phase: BatchPhase, ageDays: number) {
         pillClass: "bg-[#E3F5E8] text-[#196A3B]",
         barBgClass: "bg-[#E3F3E8]",
         barFillClass: "bg-[#27A159]",
-        subLine: `(± ${daysLeft} hari lagi)`,
+        subLine: `${daysLeft} hari lagi`,
         subLineClass: "text-[#4B6656]",
-        footerText: "Panen: ± 21 Hari",
+        footerText: "Panen H21",
         footerColor: "text-[#4B6656]",
         footerType: "calendar" as const,
-        phaseLabel: "Pembesaran (H5–17)",
+        phaseLabel: "Pembesaran",
         phaseBadge: "bg-[#E2F5E8] text-[#196A3B]",
       };
   }
@@ -844,14 +844,9 @@ export function BoxesPage({
                 <div className="w-11 h-11 rounded-2xl bg-[#1F8449] text-white flex items-center justify-center shrink-0 shadow-xs">
                   <Box className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="min-w-0">
-                  <h2 className="text-xl font-extrabold text-[#123321] leading-tight">
-                    Status {summary.totalActive} Boks
-                  </h2>
-                  <p className="text-sm font-semibold text-[#3C624D] truncate">
-                    Pantau siklus &amp; panen
-                  </p>
-                </div>
+                <h2 className="text-xl font-extrabold text-[#123321] leading-tight truncate">
+                  Status {summary.totalActive} Boks
+                </h2>
               </div>
 
               <button
@@ -945,16 +940,13 @@ export function BoxesPage({
 
           {/* 3. 2-Column Visual Box Grid (Reference-inspired, Tap to Open Actions) */}
           {filteredBoxes.length === 0 ? (
-            <section className="rounded-3xl bg-[#FFFFFF] border border-dashed border-[#C3DFCE] p-8 text-center space-y-2">
+            <section className="rounded-3xl bg-[#FFFFFF] border border-dashed border-[#C3DFCE] p-7 text-center space-y-1.5">
               <Box
-                className="w-10 h-10 text-[#2B8A4E] mx-auto"
+                className="w-9 h-9 text-[#2B8A4E] mx-auto"
                 aria-hidden="true"
               />
               <p className="text-base font-extrabold text-[#14291E]">
-                Tidak ada boks di filter ini
-              </p>
-              <p className="text-sm text-[#4F685A]">
-                Pilih filter "Semua" atau tambah boks baru.
+                Tidak ada boks
               </p>
             </section>
           ) : (
@@ -1129,7 +1121,7 @@ export function BoxesPage({
 
                     <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#1E7E45]">
                       <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Mulai Siklus</span>
+                      <span>Mulai</span>
                     </div>
                   </button>
                 );
@@ -1137,62 +1129,62 @@ export function BoxesPage({
             </div>
           )}
 
-          {/* 4. Pengingat Penting Banner (Matching Reference's Sunny Amber Footer Card) */}
-          <section
-            aria-label="Pengingat penting boks"
-            className={`rounded-3xl border p-4 flex items-center justify-between gap-3 ${
-              topReminder?.severity === "danger"
-                ? "bg-[#FEE7E5] border-[#F7B2AC]"
-                : "bg-[#FEF4D6] border-[#F5CF6E]"
-            }`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
-                  topReminder?.severity === "danger"
-                    ? "bg-[#DC2626] text-white"
-                    : "bg-[#EB9611] text-white"
-                }`}
-              >
-                <Bell className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3
-                  className={`text-base font-extrabold leading-snug ${
+          {/* 4. Pengingat Penting Banner (Only shown when actionable) */}
+          {(topReminder || (nextHarvestBox && nextHarvestBox.active_batch)) && (
+            <section
+              aria-label="Pengingat penting boks"
+              className={`rounded-3xl border p-4 flex items-center justify-between gap-3 ${
+                topReminder?.severity === "danger"
+                  ? "bg-[#FEE7E5] border-[#F7B2AC]"
+                  : "bg-[#FEF4D6] border-[#F5CF6E]"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
                     topReminder?.severity === "danger"
-                      ? "text-[#8F1D1D]"
-                      : "text-[#6D3B05]"
+                      ? "bg-[#DC2626] text-white"
+                      : "bg-[#EB9611] text-white"
                   }`}
                 >
-                  Pengingat Penting
-                </h3>
-                <p
-                  className={`text-sm font-semibold leading-snug line-clamp-2 ${
-                    topReminder?.severity === "danger"
-                      ? "text-[#6B2121]"
-                      : "text-[#7A4B11]"
-                  }`}
-                >
-                  {topReminder
-                    ? getShortReminderText(topReminder)
-                    : nextHarvestBox && nextHarvestBox.active_batch
-                      ? `${getShortBoxTitle(nextHarvestBox)} panen sekitar ${Math.max(1, 21 - nextHarvestBox.active_batch.age_days)} hari lagi.`
-                      : "Semua boks aman. Tap boks kosong untuk mulai siklus."}
-                </p>
+                  <Bell className="w-6 h-6" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h3
+                    className={`text-base font-extrabold leading-snug ${
+                      topReminder?.severity === "danger"
+                        ? "text-[#8F1D1D]"
+                        : "text-[#6D3B05]"
+                    }`}
+                  >
+                    Pengingat
+                  </h3>
+                  <p
+                    className={`text-sm font-semibold leading-snug line-clamp-2 ${
+                      topReminder?.severity === "danger"
+                        ? "text-[#6B2121]"
+                        : "text-[#7A4B11]"
+                    }`}
+                  >
+                    {topReminder
+                      ? getShortReminderText(topReminder)
+                      : `${getShortBoxTitle(nextHarvestBox!)} panen ${Math.max(1, 21 - nextHarvestBox!.active_batch!.age_days)} hari lagi.`}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {reminders.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowRemindersModal(true)}
-                className="shrink-0 min-h-[42px] px-3.5 rounded-full bg-[#FFFFFF] border border-[#E8C567] text-[#6D3B05] text-[13px] font-extrabold inline-flex items-center gap-1 shadow-xs hover:bg-[#FFFDF6] active:scale-95 transition cursor-pointer"
-              >
-                <span>Detail</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </section>
+              {reminders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowRemindersModal(true)}
+                  className="shrink-0 min-h-[42px] px-3.5 rounded-full bg-[#FFFFFF] border border-[#E8C567] text-[#6D3B05] text-[13px] font-extrabold inline-flex items-center gap-1 shadow-xs hover:bg-[#FFFDF6] active:scale-95 transition cursor-pointer"
+                >
+                  <span>Detail</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+            </section>
+          )}
         </div>
       ) : (
         /* ==================== SUB-TAB 2: JADWAL PIKET HARIAN ==================== */
@@ -1248,9 +1240,7 @@ export function BoxesPage({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm font-medium text-[#3B6A86]">
-                    Belum ada petugas hari ini
-                  </p>
+                  <p className="text-sm font-bold text-[#5E8CA8]">—</p>
                 )}
               </div>
 
@@ -1272,9 +1262,7 @@ export function BoxesPage({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm font-medium text-[#8A5A12]">
-                    Belum ada kader cadangan
-                  </p>
+                  <p className="text-sm font-bold text-[#A5782C]">—</p>
                 )}
               </div>
             </div>
@@ -1347,11 +1335,7 @@ export function BoxesPage({
                       </button>
                     </div>
 
-                    {items.length === 0 ? (
-                      <p className="text-sm text-[#5D7667]">
-                        Belum ada petugas.
-                      </p>
-                    ) : (
+                    {items.length > 0 && (
                       <ul className="space-y-2">
                         {items.map((picket) => (
                           <li
@@ -1454,10 +1438,6 @@ export function BoxesPage({
 
             {!selectedBox.is_active ? (
               <div className="space-y-3">
-                <div className="rounded-2xl bg-[#F4F6F5] border border-[#DCE4DF] p-4 text-sm font-medium text-[#4B6656]">
-                  Boks ini sedang nonaktif. Riwayat panen sebelumnya tetap aman
-                  tersimpan.
-                </div>
                 <button
                   type="button"
                   disabled={reactivatingBoxId === selectedBox.id}
@@ -1468,7 +1448,7 @@ export function BoxesPage({
                   <span>
                     {reactivatingBoxId === selectedBox.id
                       ? "Mengaktifkan..."
-                      : "Aktifkan Boks Kembali"}
+                      : "Aktifkan Boks"}
                   </span>
                 </button>
                 <button
@@ -1477,7 +1457,7 @@ export function BoxesPage({
                   className="w-full min-h-[48px] rounded-2xl bg-[#F3F8F5] border border-[#D4E6DA] text-[#1C4D30] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Pencil className="w-4 h-4" />
-                  <span>Ubah Nama / Rak Boks</span>
+                  <span>Ubah Boks</span>
                 </button>
               </div>
             ) : selectedBox.active_batch ? (
@@ -1560,22 +1540,13 @@ export function BoxesPage({
               })()
             ) : (
               <div className="space-y-3">
-                <div className="rounded-2xl bg-[#F4FAF5] border border-[#DCEAE0] p-4 text-center space-y-1">
-                  <p className="text-base font-extrabold text-[#165C33]">
-                    Boks Kosong — Siap Diisi
-                  </p>
-                  <p className="text-sm text-[#4B6656]">
-                    Mulai siklus baru saat telur BSF dimasukkan ke boks ini.
-                  </p>
-                </div>
-
                 <button
                   type="button"
                   onClick={() => openStartBatchModal(selectedBox)}
                   className="w-full min-h-[52px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-[#196E3C] active:scale-[0.99] transition cursor-pointer"
                 >
                   <Play className="w-5 h-5" aria-hidden="true" />
-                  <span>Mulai Siklus Baru</span>
+                  <span>Mulai Siklus</span>
                 </button>
 
                 <button
@@ -1584,7 +1555,7 @@ export function BoxesPage({
                   className="w-full min-h-[48px] rounded-2xl bg-[#F3F8F5] border border-[#D4E6DA] text-[#1F5A37] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Pencil className="w-4 h-4" aria-hidden="true" />
-                  <span>Ubah Nama / Rak Boks</span>
+                  <span>Ubah Boks</span>
                 </button>
               </div>
             )}
@@ -1848,14 +1819,9 @@ export function BoxesPage({
               </div>
 
               <div className="rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-extrabold text-[#14291E]">
-                    Status Boks
-                  </p>
-                  <p className="text-[13px] text-[#4B6656]">
-                    Matikan jika boks rusak
-                  </p>
-                </div>
+                <p className="text-sm font-extrabold text-[#14291E]">
+                  Status Boks
+                </p>
                 <button
                   type="button"
                   onClick={() => setEditBoxActive((prev) => !prev)}
@@ -2025,9 +1991,8 @@ export function BoxesPage({
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#E7F6EC] border border-[#B8E3C6] p-3.5 text-sm font-semibold text-[#165C33] leading-relaxed">
-              Sisihkan sekitar <strong>10% prepupa</strong> ke kandang kawin
-              agar telur terus tersedia.
+            <div className="rounded-2xl bg-[#E7F6EC] border border-[#B8E3C6] p-3.5 text-sm font-semibold text-[#165C33]">
+              Sisihkan <strong>10% prepupa</strong> ke kandang kawin.
             </div>
 
             {modalError && (

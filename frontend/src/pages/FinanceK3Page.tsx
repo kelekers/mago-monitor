@@ -717,7 +717,7 @@ export function FinanceK3Page({
           {/* Simple 3-Step Cash Form */}
           <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-4">
             <h2 className="text-lg font-extrabold text-[#14291E]">
-              Catat Uang Kas
+              Catat Kas
             </h2>
 
             {/* Step 1: Income vs Expense */}
@@ -752,7 +752,7 @@ export function FinanceK3Page({
               {/* Step 2: Category Chips */}
               <div className="space-y-1.5">
                 <span className="block text-sm font-extrabold text-[#24402F]">
-                  1. Untuk apa?
+                  1. Kategori
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => {
@@ -783,7 +783,7 @@ export function FinanceK3Page({
                   htmlFor="cash-amount"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  2. Jumlah uang (Rp)
+                  2. Nominal
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-[#4B6656]">
@@ -824,7 +824,7 @@ export function FinanceK3Page({
               {splitPreview && (
                 <div className="rounded-2xl bg-[#ECF8F0] border border-[#BBE5C8] p-3.5 space-y-2">
                   <p className="text-[13px] font-extrabold text-[#165C33]">
-                    Otomatis dibagi 60 : 20 : 20
+                    Bagi Hasil 60:20:20
                   </p>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-white p-2 flex flex-col justify-between">
@@ -867,11 +867,7 @@ export function FinanceK3Page({
                   ) : (
                     <ChevronDown className="w-4 h-4 shrink-0" />
                   )}
-                  <span>
-                    {showCashExtras
-                      ? "Sembunyikan tanggal & keterangan"
-                      : "Ubah tanggal atau tambah keterangan (opsional)"}
-                  </span>
+                  <span>{showCashExtras ? "Tutup" : "Detail Lain"}</span>
                 </button>
 
                 {showCashExtras && (
@@ -928,8 +924,8 @@ export function FinanceK3Page({
                 {submitting
                   ? "Menyimpan..."
                   : txType === "income"
-                    ? "Simpan Uang Masuk"
-                    : "Simpan Uang Keluar"}
+                    ? "Simpan Masuk"
+                    : "Simpan Keluar"}
               </button>
             </form>
           </section>
@@ -969,8 +965,8 @@ export function FinanceK3Page({
                 Memuat riwayat kas...
               </div>
             ) : !cashData || cashData.items.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
-                Belum ada catatan uang kas.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-5 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada data
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1106,21 +1102,16 @@ export function FinanceK3Page({
           {k3Summary?.today_completed ? (
             k3Summary.today_all_safe ? (
               <section className="rounded-3xl bg-[#E6F6EC] border border-[#B2E3C2] p-4 flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#1F8449] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-11 h-11 rounded-2xl bg-[#1F8449] text-white flex items-center justify-center shrink-0 shadow-xs">
                   <ShieldCheck className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-base font-extrabold text-[#14532D]">
-                    Cek K3 Hari Ini Aman
-                  </h2>
-                  <p className="text-sm font-semibold text-[#2B593E]">
-                    Semua 4 poin APD &amp; gas sudah dicek.
-                  </p>
-                </div>
+                <h2 className="text-base font-extrabold text-[#14532D]">
+                  K3 Hari Ini Aman
+                </h2>
               </section>
             ) : !k3Summary.gas_safe_today ? (
               <section className="rounded-3xl bg-[#FEE7E5] border border-[#F7B2AC] p-4 flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#DC2626] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-11 h-11 rounded-2xl bg-[#DC2626] text-white flex items-center justify-center shrink-0 shadow-xs">
                   <Flame className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -1128,47 +1119,35 @@ export function FinanceK3Page({
                     Selang Gas Belum Aman!
                   </h2>
                   <p className="text-sm font-semibold text-[#6B2121]">
-                    Cek ulang selang &amp; regulator LPG sebelum menyalakan api.
+                    Cek LPG sebelum sangrai.
                   </p>
                 </div>
               </section>
             ) : (
               <section className="rounded-3xl bg-[#FEF4D6] border border-[#F5CF6E] p-4 flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#E07B12] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-11 h-11 rounded-2xl bg-[#E07B12] text-white flex items-center justify-center shrink-0 shadow-xs">
                   <ShieldAlert className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-base font-extrabold text-[#7A3A06]">
-                    Ada Poin K3 Belum Lengkap
-                  </h2>
-                  <p className="text-sm font-semibold text-[#6B4212]">
-                    Lengkapi APD dan kebersihan sebelum bekerja.
-                  </p>
-                </div>
+                <h2 className="text-base font-extrabold text-[#7A3A06]">
+                  K3 Belum Lengkap
+                </h2>
               </section>
             )
           ) : (
             <section className="rounded-3xl bg-[#FEF4D6] border border-[#F5CF6E] p-4 flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-[#E07B12] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-11 h-11 rounded-2xl bg-[#E07B12] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <AlertTriangle className="w-6 h-6" aria-hidden="true" />
               </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="text-base font-extrabold text-[#7A3A06]">
-                  Belum Isi Cek K3 Hari Ini
-                </h2>
-                <p className="text-sm font-semibold text-[#6B4212]">
-                  Centang 4 poin di bawah sebelum mulai kerja.
-                </p>
-              </div>
+              <h2 className="text-base font-extrabold text-[#7A3A06]">
+                K3 Hari Ini Belum Diisi
+              </h2>
             </section>
           )}
 
           {/* 2. Simple Form Checklist K3 (Name + 4 Big 1-Line Checkboxes) */}
           <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-lg font-extrabold text-[#14291E]">
-                Checklist K3 Harian
-              </h3>
+              <h3 className="text-lg font-extrabold text-[#14291E]">Cek K3</h3>
               <span className="px-3 py-1 rounded-full text-[13px] font-extrabold bg-[#E6F6EC] text-[#166534]">
                 {k3CheckedCount} / 4
               </span>
@@ -1181,7 +1160,7 @@ export function FinanceK3Page({
                   htmlFor="k3-pic"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  1. Nama petugas
+                  1. Petugas
                 </label>
                 <input
                   id="k3-pic"
@@ -1197,7 +1176,7 @@ export function FinanceK3Page({
               {/* 4 Big Single-Line Checkboxes */}
               <div className="space-y-2">
                 <span className="block text-sm font-extrabold text-[#24402F]">
-                  2. Centang yang sudah aman
+                  2. Cek Aman
                 </span>
                 <div className="space-y-2.5">
                   {K3_ITEMS.map((item) => {
@@ -1256,11 +1235,7 @@ export function FinanceK3Page({
                   ) : (
                     <ChevronDown className="w-4 h-4 shrink-0" />
                   )}
-                  <span>
-                    {showK3Extras
-                      ? "Sembunyikan tanggal & catatan"
-                      : "Ubah tanggal atau tambah catatan (opsional)"}
-                  </span>
+                  <span>{showK3Extras ? "Tutup" : "Detail Lain"}</span>
                 </button>
 
                 {showK3Extras && (
@@ -1306,7 +1281,7 @@ export function FinanceK3Page({
                 disabled={k3Submitting}
                 className="w-full min-h-[54px] rounded-2xl bg-[#0F766E] hover:bg-[#0D5F59] active:scale-[0.99] text-white font-extrabold text-base shadow-xs transition disabled:opacity-60 cursor-pointer"
               >
-                {k3Submitting ? "Menyimpan..." : "Simpan Checklist K3"}
+                {k3Submitting ? "Menyimpan..." : "Simpan K3"}
               </button>
             </form>
           </section>
@@ -1373,18 +1348,13 @@ export function FinanceK3Page({
 
           {/* 4. Ekspor Laporan Excel (CSV) */}
           <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center shrink-0">
-                  <FileSpreadsheet className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <h3 className="text-lg font-extrabold text-[#14291E]">
-                  Laporan Excel
-                </h3>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-[13px] font-bold bg-[#E6F6EC] text-[#186A3B]">
-                CSV
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-5 h-5" aria-hidden="true" />
               </span>
+              <h3 className="text-lg font-extrabold text-[#14291E]">
+                Laporan Excel
+              </h3>
             </div>
 
             {exportFeedback && (
@@ -1452,8 +1422,8 @@ export function FinanceK3Page({
               <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>
                 {exportingDataset === "summary"
-                  ? "Menyiapkan file..."
-                  : "Unduh Ringkasan Laporan"}
+                  ? "Menyiapkan..."
+                  : "Unduh Laporan"}
               </span>
             </button>
 
@@ -1469,11 +1439,7 @@ export function FinanceK3Page({
                 ) : (
                   <ChevronDown className="w-4 h-4 shrink-0" />
                 )}
-                <span>
-                  {showTableExports
-                    ? "Tutup pilihan tabel"
-                    : "Unduh data per tabel (6 pilihan)"}
-                </span>
+                <span>{showTableExports ? "Tutup" : "Tabel Lain"}</span>
               </button>
 
               {showTableExports && (
@@ -1519,8 +1485,8 @@ export function FinanceK3Page({
                 Memuat riwayat K3...
               </div>
             ) : !k3Data || k3Data.items.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
-                Belum ada catatan K3.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-5 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada data
               </div>
             ) : (
               <div className="space-y-2.5">

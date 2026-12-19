@@ -45,17 +45,12 @@ export function Layout({
       <header className="sticky top-0 z-30 bg-[#F6FAF4]/95 backdrop-blur-md border-b border-[#DFECE2]">
         <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2B8A4E] to-[#1D6B3A] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <MagoboxEmblem className="w-7 h-7" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2B8A4E] to-[#1D6B3A] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <MagoboxEmblem className="w-6.5 h-6.5" />
             </div>
-            <div className="min-w-0">
-              <h1 className="text-[17px] sm:text-xl font-extrabold leading-tight tracking-tight text-[#14291E] truncate">
-                MAGO-Monitor
-              </h1>
-              <p className="text-[12.5px] sm:text-[13px] font-semibold text-[#3C6E50] truncate">
-                Magobox • Desa Cibunian
-              </p>
-            </div>
+            <h1 className="text-lg sm:text-xl font-extrabold leading-tight tracking-tight text-[#14291E] truncate">
+              MAGO-Monitor
+            </h1>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

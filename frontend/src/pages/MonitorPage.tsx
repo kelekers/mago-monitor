@@ -207,8 +207,8 @@ function formatFriendlyRecommendation(text: string): string {
 function getBannerStyle(status: SensorStatus, isOffline: boolean) {
   if (isOffline) {
     return {
-      title: "Sensor Sedang Offline",
-      summary: "Periksa colokan listrik atau Wi-Fi di kandang Magobox.",
+      title: "Sensor Offline",
+      summary: "Cek listrik atau Wi-Fi.",
       containerClass: "bg-[#FEE7E5] border-[#F7B2AC]",
       iconBg: "bg-[#DC2626] text-white",
       titleColor: "text-[#8F1D1D]",
@@ -220,8 +220,8 @@ function getBannerStyle(status: SensorStatus, isOffline: boolean) {
   switch (status) {
     case "danger":
       return {
-        title: "Segera Cek Kandang!",
-        summary: "Suhu kandang terlalu panas. Segera buka jaring & ventilasi.",
+        title: "Cek Kandang!",
+        summary: "Terlalu panas. Buka ventilasi.",
         containerClass: "bg-[#FEE7E5] border-[#F7B2AC]",
         iconBg: "bg-[#DC2626] text-white",
         titleColor: "text-[#8F1D1D]",
@@ -231,8 +231,8 @@ function getBannerStyle(status: SensorStatus, isOffline: boolean) {
       };
     case "warning":
       return {
-        title: "Rekomendasi Tindakan",
-        summary: "Kondisi kandang perlu sedikit penyesuaian.",
+        title: "Rekomendasi",
+        summary: "Perlu penyesuaian kandang.",
         containerClass: "bg-[#FEF1C7] border-[#F5CA63]",
         iconBg: "bg-[#E07112] text-white",
         titleColor: "text-[#7A3A06]",
@@ -243,8 +243,8 @@ function getBannerStyle(status: SensorStatus, isOffline: boolean) {
     case "optimal":
     default:
       return {
-        title: "Kandang Nyaman & Aman",
-        summary: "Suhu dan kelembapan pas untuk maggot. Pertahankan sirkulasi udara.",
+        title: "Kandang Aman",
+        summary: "Suhu & lembap sudah pas.",
         containerClass: "bg-[#E8F6EC] border-[#B4E2C4]",
         iconBg: "bg-[#1F8449] text-white",
         titleColor: "text-[#144E2C]",
@@ -484,7 +484,7 @@ export function MonitorPage({
       return bannerStyle.summary;
     }
     if (sensorStatus === "optimal") {
-      return "Suhu dan kelembapan aman. Pastikan sirkulasi udara berjalan baik.";
+      return "Suhu & lembap sudah pas.";
     }
     const firstRec = latest?.recommendations?.[0];
     return firstRec && firstRec.trim().length > 0
@@ -522,13 +522,12 @@ export function MonitorPage({
 
   const lastReadingTime = latest?.reading
     ? formatWibFriendlyTime(latest.reading.recorded_at)
-    : "Menunggu data sensor";
+    : "Belum ada data";
 
   const k3Status = useMemo(() => {
     if (k3Summary?.today_completed && k3Summary.today_all_safe) {
       return {
-        title: "Cek K3 Hari Ini Aman",
-        subtitle: "APD, kebersihan & gas aman",
+        title: "Cek K3 Aman",
         pill: "Aman",
         rowBg: "bg-[#ECF8F0] border-[#BBE5C8]",
         iconBg: "bg-[#1F8449] text-white",
@@ -538,8 +537,7 @@ export function MonitorPage({
     }
     if (k3Summary?.today_completed && !k3Summary.gas_safe_today) {
       return {
-        title: "Cek Selang Gas Roaster!",
-        subtitle: "Periksa keamanan gas sebelum sangrai",
+        title: "Cek Selang Gas!",
         pill: "Periksa",
         rowBg: "bg-[#FEE7E5] border-[#F7B2AC]",
         iconBg: "bg-[#DC2626] text-white",
@@ -548,8 +546,7 @@ export function MonitorPage({
       };
     }
     return {
-      title: "Isi Checklist K3 Hari Ini",
-      subtitle: "Cek APD & selang gas dulu",
+      title: "Checklist K3",
       pill: "Isi K3",
       rowBg: "bg-[#FEF4D7] border-[#F5CF6E]",
       iconBg: "bg-[#E07B12] text-white",
@@ -831,16 +828,13 @@ export function MonitorPage({
             </div>
 
             {chartData.length === 0 ? (
-              <div className="rounded-2xl bg-[#F6FAF4] border border-dashed border-[#C7DFCE] py-9 px-4 text-center space-y-1.5">
+              <div className="rounded-2xl bg-[#F6FAF4] border border-dashed border-[#C7DFCE] py-8 px-4 text-center space-y-1">
                 <Info
                   className="w-6 h-6 text-[#2E8B57] mx-auto"
                   aria-hidden="true"
                 />
                 <p className="text-base font-bold text-[#14291E]">
-                  Belum ada riwayat hari ini
-                </p>
-                <p className="text-sm text-[#4F685A]">
-                  Grafik tampil otomatis saat sensor mengirim data.
+                  Belum ada data
                 </p>
               </div>
             ) : (
@@ -1003,7 +997,7 @@ export function MonitorPage({
                       }`}
                     />
                     <span>
-                      Zona nyaman:{" "}
+                      Aman:{" "}
                       {chartMetric === "temperature" ? "27–30°C" : "60–70%"}
                     </span>
                   </span>
@@ -1096,9 +1090,7 @@ export function MonitorPage({
                     onClick={() => setShowAllBoxes((prev) => !prev)}
                     className="w-full min-h-[42px] rounded-2xl bg-[#F1F8F3] text-[#1A6E3C] text-sm font-bold hover:bg-[#E5F4EA] transition cursor-pointer"
                   >
-                    {showAllBoxes
-                      ? "Tampilkan lebih ringkas"
-                      : `Lihat semua (${activeBoxes.length} boks)`}
+                    {showAllBoxes ? "Lihat Ringkas" : "Lihat Lengkap"}
                   </button>
                 )}
 
@@ -1120,47 +1112,43 @@ export function MonitorPage({
               </>
             )}
 
-            {/* Highlighted Single Priority Reminder Strip */}
-            <button
-              type="button"
-              onClick={() => onNavigateToBoxes("boxes")}
-              className={`w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2.5 text-left transition active:scale-[0.99] cursor-pointer ${
-                topReminder?.severity === "danger"
-                  ? "bg-[#FEE7E5] border-[#F7B2AC] text-[#8F1D1D]"
-                  : topReminder
-                    ? "bg-[#FEF6DC] border-[#F6D57A] text-[#6E3C06]"
-                    : "bg-[#F4FAF5] border-[#DCECE1] text-[#1C5E37]"
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Bell
-                  className={`w-5 h-5 shrink-0 ${
-                    topReminder?.severity === "danger"
-                      ? "text-[#DC2626]"
-                      : topReminder
-                        ? "text-[#D97706]"
-                        : "text-[#1F8449]"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="text-sm font-bold truncate">
-                  {topReminder
-                    ? getShortReminderLabel(topReminder)
-                    : nextHarvestBox && nextHarvestBox.active_batch
-                      ? `Panen ${getShortBoxLabel(nextHarvestBox)}: dalam ${Math.max(1, 18 - nextHarvestBox.active_batch.age_days)} hari lagi`
-                      : "Semua boks aman hari ini"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                {reminders.length > 1 && (
-                  <span className="px-2 py-0.5 rounded-full bg-white/80 text-[13px] font-extrabold">
-                    +{reminders.length - 1}
+            {/* Highlighted Single Priority Reminder Strip (only when actionable) */}
+            {(topReminder || (nextHarvestBox && nextHarvestBox.active_batch)) && (
+              <button
+                type="button"
+                onClick={() => onNavigateToBoxes("boxes")}
+                className={`w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2.5 text-left transition active:scale-[0.99] cursor-pointer ${
+                  topReminder?.severity === "danger"
+                    ? "bg-[#FEE7E5] border-[#F7B2AC] text-[#8F1D1D]"
+                    : "bg-[#FEF6DC] border-[#F6D57A] text-[#6E3C06]"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Bell
+                    className={`w-5 h-5 shrink-0 ${
+                      topReminder?.severity === "danger"
+                        ? "text-[#DC2626]"
+                        : "text-[#D97706]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-bold truncate">
+                    {topReminder
+                      ? getShortReminderLabel(topReminder)
+                      : `Panen ${getShortBoxLabel(nextHarvestBox!)}: ${Math.max(1, 18 - nextHarvestBox!.active_batch!.age_days)} hari lagi`}
                   </span>
-                )}
-                <ChevronRight className="w-5 h-5" aria-hidden="true" />
-              </div>
-            </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {reminders.length > 1 && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/80 text-[13px] font-extrabold">
+                      +{reminders.length - 1}
+                    </span>
+                  )}
+                  <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                </div>
+              </button>
+            )}
           </section>
 
           {/* 5. TUGAS & PIKET HARI INI (Gabungan K3 + Piket — Ringkas & Jelas) */}
@@ -1193,7 +1181,7 @@ export function MonitorPage({
               <button
                 type="button"
                 onClick={() => onNavigateToFinance("k3")}
-                className={`w-full min-h-[64px] rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left transition active:scale-[0.99] cursor-pointer ${k3Status.rowBg}`}
+                className={`w-full min-h-[60px] rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left transition active:scale-[0.99] cursor-pointer ${k3Status.rowBg}`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
@@ -1201,14 +1189,9 @@ export function MonitorPage({
                   >
                     <K3RowIcon className="w-5 h-5" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-extrabold text-[#14291E] truncate">
-                      {k3Status.title}
-                    </p>
-                    <p className="text-sm font-medium text-[#465E50] truncate">
-                      {k3Status.subtitle}
-                    </p>
-                  </div>
+                  <p className="text-[15px] font-extrabold text-[#14291E] truncate">
+                    {k3Status.title}
+                  </p>
                 </div>
 
                 <span
@@ -1222,7 +1205,7 @@ export function MonitorPage({
               <button
                 type="button"
                 onClick={() => onNavigateToBoxes("pickets")}
-                className="w-full min-h-[64px] rounded-2xl border border-[#E4DDF8] bg-[#F6F3FE] px-3.5 py-3 flex items-center justify-between gap-3 text-left transition active:scale-[0.99] cursor-pointer"
+                className="w-full min-h-[60px] rounded-2xl border border-[#E4DDF8] bg-[#F6F3FE] px-3.5 py-3 flex items-center justify-between gap-3 text-left transition active:scale-[0.99] cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-10 h-10 rounded-full bg-[#7C3AED] text-white flex items-center justify-center shrink-0">
@@ -1232,14 +1215,14 @@ export function MonitorPage({
                     <p className="text-[15px] font-extrabold text-[#14291E] truncate">
                       Piket{" "}
                       {todayPickets?.day_of_week
-                        ? `Hari ${todayPickets.day_of_week}`
+                        ? todayPickets.day_of_week
                         : "Hari Ini"}
                     </p>
-                    <p className="text-sm font-semibold text-[#5B4582] truncate">
-                      {picketNames.length > 0
-                        ? picketNames.join(", ")
-                        : "Belum ada petugas terjadwal"}
-                    </p>
+                    {picketNames.length > 0 && (
+                      <p className="text-sm font-semibold text-[#5B4582] truncate">
+                        {picketNames.join(", ")}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1262,7 +1245,7 @@ export function MonitorPage({
               className="min-h-[58px] px-2.5 py-3 rounded-2xl bg-[#E2F5E8] border border-[#BBE4C8] text-[#145C32] text-sm font-extrabold flex flex-col sm:flex-row items-center justify-center gap-1.5 hover:bg-[#D5EEDF] active:scale-[0.98] transition cursor-pointer"
             >
               <Box className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span className="leading-tight text-center">Kelola Boks</span>
+              <span className="leading-tight text-center">Boks</span>
             </button>
 
             <button
@@ -1271,7 +1254,7 @@ export function MonitorPage({
               className="min-h-[58px] px-2.5 py-3 rounded-2xl bg-[#DFF1FE] border border-[#B3DDFC] text-[#075985] text-sm font-extrabold flex flex-col sm:flex-row items-center justify-center gap-1.5 hover:bg-[#CFE9FD] active:scale-[0.98] transition cursor-pointer"
             >
               <Sprout className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span className="leading-tight text-center">Catat Panen</span>
+              <span className="leading-tight text-center">Panen</span>
             </button>
 
             <button

@@ -677,14 +677,14 @@ export function LogbookPage({
               <span className="w-8 h-8 rounded-xl bg-[#E2F5E8] text-[#1F8449] flex items-center justify-center">
                 <Plus className="w-5 h-5" />
               </span>
-              <span>Catat Sampah Hari Ini</span>
+              <span>Catat Sampah</span>
             </h2>
 
             <form onSubmit={handleWasteSubmit} className="space-y-4">
               {/* Step 1: Source */}
               <div className="space-y-1.5">
                 <span className="block text-sm font-extrabold text-[#24402F]">
-                  1. Dari mana sampahnya?
+                  1. Sumber
                 </span>
                 <div className="grid grid-cols-3 gap-2">
                   {WASTE_SOURCE_OPTIONS.map((opt) => {
@@ -722,7 +722,7 @@ export function LogbookPage({
                   htmlFor="waste-weight"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  2. Berat berapa kg?
+                  2. Berat
                 </label>
                 <div className="relative">
                   <input
@@ -765,7 +765,7 @@ export function LogbookPage({
                   htmlFor="waste-pic"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  3. Nama petugas
+                  3. Petugas
                 </label>
                 <input
                   id="waste-pic"
@@ -790,11 +790,7 @@ export function LogbookPage({
                   ) : (
                     <ChevronDown className="w-4 h-4" />
                   )}
-                  <span>
-                    {showWasteExtras
-                      ? "Sembunyikan tanggal & catatan"
-                      : "Ubah tanggal atau tambah catatan (opsional)"}
-                  </span>
+                  <span>{showWasteExtras ? "Tutup" : "Detail Lain"}</span>
                 </button>
 
                 {showWasteExtras && (
@@ -840,7 +836,7 @@ export function LogbookPage({
                 disabled={wasteSubmitting}
                 className="w-full min-h-[54px] rounded-2xl bg-[#1F8449] hover:bg-[#196E3C] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-xs transition cursor-pointer"
               >
-                {wasteSubmitting ? "Menyimpan..." : "Simpan Catatan Sampah"}
+                {wasteSubmitting ? "Menyimpan..." : "Simpan"}
               </button>
             </form>
           </section>
@@ -885,8 +881,8 @@ export function LogbookPage({
                 Memuat riwayat...
               </div>
             ) : !wasteData || wasteData.items.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
-                Belum ada catatan sampah masuk.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-5 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada data
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1008,7 +1004,7 @@ export function LogbookPage({
               <span className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center">
                 <Flame className="w-5 h-5" />
               </span>
-              <span>Catat Hasil Panen</span>
+              <span>Catat Panen</span>
             </h2>
 
             <form onSubmit={handleHarvestSubmit} className="space-y-4">
@@ -1018,12 +1014,11 @@ export function LogbookPage({
                   htmlFor="harvest-batch"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  1. Panen dari boks mana?
+                  1. Pilih Boks
                 </label>
                 {activeBatches.length === 0 && harvestedBatches.length === 0 ? (
                   <div className="rounded-2xl bg-[#FEF4D6] border border-[#F5CF6E] p-3.5 text-sm font-bold text-[#7A4307]">
-                    Belum ada siklus boks. Mulai siklus dulu di menu{" "}
-                    <strong>Boks</strong> ya.
+                    Mulai siklus di menu <strong>Boks</strong> dulu.
                   </div>
                 ) : (
                   <select
@@ -1070,7 +1065,7 @@ export function LogbookPage({
                       onChange={(e) => setMarkBatchHarvested(e.target.checked)}
                       className="w-5 h-5 rounded accent-[#1F8449]"
                     />
-                    <span>Langsung kosongkan boks setelah panen</span>
+                    <span>Selesai panen</span>
                   </label>
                 )}
               </div>
@@ -1081,7 +1076,7 @@ export function LogbookPage({
                   htmlFor="harvest-fresh"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  2. Berat maggot segar (kg)
+                  2. Maggot Segar
                 </label>
                 <div className="relative">
                   <input
@@ -1115,7 +1110,7 @@ export function LogbookPage({
                 >
                   <span className="inline-flex items-center gap-2 min-w-0">
                     <Flame className="w-4.5 h-4.5 text-[#D97706] shrink-0" />
-                    <span>Ada sangrai roaster? (opsional)</span>
+                    <span>+ Sangrai</span>
                   </span>
                   {showRoasterFields ? (
                     <ChevronUp className="w-5 h-5 shrink-0" />
@@ -1190,7 +1185,7 @@ export function LogbookPage({
                 >
                   <span className="inline-flex items-center gap-2 min-w-0">
                     <Sprout className="w-4.5 h-4.5 text-[#1F8449] shrink-0" />
-                    <span>Ada Kasgot / tanggal? (opsional)</span>
+                    <span>+ Kasgot</span>
                   </span>
                   {showHarvestExtras ? (
                     <ChevronUp className="w-5 h-5 shrink-0" />
@@ -1274,7 +1269,7 @@ export function LogbookPage({
                 }
                 className="w-full min-h-[54px] rounded-2xl bg-[#D97706] hover:bg-[#B45309] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-xs transition cursor-pointer"
               >
-                {harvestSubmitting ? "Menyimpan..." : "Simpan Catatan Panen"}
+                {harvestSubmitting ? "Menyimpan..." : "Simpan"}
               </button>
             </form>
           </section>
@@ -1286,8 +1281,8 @@ export function LogbookPage({
             </h3>
 
             {!harvestData || harvestData.items.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
-                Belum ada catatan panen.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-5 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada data
               </div>
             ) : (
               harvestData.items.map((item) => {
@@ -1430,14 +1425,14 @@ export function LogbookPage({
               <span className="w-8 h-8 rounded-xl bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center">
                 <Fish className="w-5 h-5" />
               </span>
-              <span>Catat Cek Ikan Kolam</span>
+              <span>Catat Kolam</span>
             </h2>
 
             <form onSubmit={handlePondSubmit} className="space-y-4">
               {/* Step 1: Pond Type */}
               <div className="space-y-1.5">
                 <span className="block text-sm font-extrabold text-[#24402F]">
-                  1. Pakan kolam ini apa?
+                  1. Pakan
                 </span>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
@@ -1471,7 +1466,7 @@ export function LogbookPage({
                   htmlFor="pond-partner"
                   className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  2. Nama pemilik kolam
+                  2. Pemilik
                 </label>
                 <input
                   id="pond-partner"
@@ -1487,7 +1482,7 @@ export function LogbookPage({
               {/* Step 3: Sample & Weight */}
               <div className="space-y-1.5">
                 <span className="block text-sm font-extrabold text-[#24402F]">
-                  3. Hasil timbang ikan
+                  3. Timbang Ikan
                 </span>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -1544,11 +1539,7 @@ export function LogbookPage({
                   ) : (
                     <ChevronDown className="w-4 h-4 shrink-0" />
                   )}
-                  <span>
-                    {showPondExtras
-                      ? "Sembunyikan detail tambahan"
-                      : "Tambah hemat pelet / catatan (opsional)"}
-                  </span>
+                  <span>{showPondExtras ? "Tutup" : "Detail Lain"}</span>
                 </button>
 
                 {showPondExtras && (
@@ -1634,7 +1625,7 @@ export function LogbookPage({
                 disabled={trialSubmitting}
                 className="w-full min-h-[54px] rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-xs transition cursor-pointer"
               >
-                {trialSubmitting ? "Menyimpan..." : "Simpan Cek Ikan"}
+                {trialSubmitting ? "Menyimpan..." : "Simpan"}
               </button>
             </form>
           </section>
@@ -1646,8 +1637,8 @@ export function LogbookPage({
             </h3>
 
             {!pondData || pondData.items.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
-                Belum ada catatan cek kolam.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-5 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada data
               </div>
             ) : (
               pondData.items.map((item) => {
