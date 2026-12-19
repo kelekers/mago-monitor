@@ -9,8 +9,11 @@ import {
   Droplets,
   Info,
   RefreshCw,
+  School,
   ShieldAlert,
+  Sun,
   Thermometer,
+  Users,
   WifiOff,
 } from "lucide-react";
 import {
@@ -30,14 +33,17 @@ import {
   getLatestSensor,
   getReminders,
   getSensorHistory,
+  getTodayPickets,
 } from "../lib/api";
 import type {
   BoxResponse,
+  PicketTodayResponse,
   ReminderItem,
   SensorHistoryPoint,
   SensorLatestResponse,
   SensorStatus,
 } from "../types/api";
+import type { BoxesSubTab } from "./BoxesPage";
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -47,7 +53,7 @@ interface MonitorPageProps {
   refreshSignal: number;
   onStatusChange: (online: boolean | null) => void;
   onRefreshingChange: (refreshing: boolean) => void;
-  onNavigateToBoxes: () => void;
+  onNavigateToBoxes: (subTab?: BoxesSubTab) => void;
 }
 
 interface ChartDatum {
@@ -227,6 +233,9 @@ export function MonitorPage({
   const [historyPoints, setHistoryPoints] = useState<SensorHistoryPoint[]>([]);
   const [boxes, setBoxes] = useState<BoxResponse[]>([]);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [todayPickets, setTodayPickets] = useState<PicketTodayResponse | null>(
+    null,
+  );
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -243,18 +252,20 @@ export function MonitorPage({
       onRefreshingChange(true);
 
       try {
-        const [latestRes, historyRes, boxesRes, remindersRes] =
+        const [latestRes, historyRes, boxesRes, remindersRes, todayPicketsRes] =
           await Promise.all([
             getLatestSensor(),
             getSensorHistory(24),
             getBoxes(false),
             getReminders(),
+            getTodayPickets(),
           ]);
 
         setLatest(latestRes);
         setHistoryPoints(historyRes.points);
         setBoxes(boxesRes);
         setReminders(remindersRes);
+        setTodayPickets(todayPicketsRes);
         setErrorMessage(null);
         setLastFetchedAt(new Date());
         onStatusChange(!latestRes.is_offline && latestRes.reading !== null);
@@ -836,12 +847,76 @@ export function MonitorPage({
             {/* Button to Boks tab */}
             <button
               type="button"
-              onClick={onNavigateToBoxes}
+              onClick={() => onNavigateToBoxes("boxes")}
               className="w-full min-h-[48px] px-4 rounded-xl bg-[#1F6E43] text-white text-sm font-bold flex items-center justify-center gap-2 hover:bg-[#195A36] active:scale-[0.99] transition cursor-pointer"
             >
               <span>Kelola Semua Boks</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
+          </section>
+
+          {/* 5. Kartu Ringkas Piket Hari Ini */}
+          <section
+            aria-label="Piket hari ini"
+            className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#1F6E43]" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-bold text-[#1A241E]">
+                    Piket Hari Ini
+                  </h2>
+                  {todayPickets && (
+                    <p className="text-xs font-medium text-[#2E8B57]">
+                      Hari {todayPickets.day_of_week} (WIB)
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateToBoxes("pickets")}
+                className="text-xs font-bold text-[#1F6E43] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Atur Jadwal</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {todayPickets && todayPickets.total > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-[#EAF3EE] border border-[#C6DFD1] p-3 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1F6E43]">
+                    <School className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Shift Sekolah</span>
+                  </div>
+                  <p className="text-sm font-bold text-[#1A241E]">
+                    {todayPickets.sekolah.length > 0
+                      ? todayPickets.sekolah.map((p) => p.pic_name).join(", ")
+                      : "Belum diatur"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#B45309]">
+                    <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Shift Libur</span>
+                  </div>
+                  <p className="text-sm font-bold text-[#1A241E]">
+                    {todayPickets.libur.length > 0
+                      ? todayPickets.libur.map((p) => p.pic_name).join(", ")
+                      : "Belum diatur"}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3 text-center">
+                <p className="text-xs sm:text-sm text-[#52655A]">
+                  Belum ada petugas piket yang dijadwalkan untuk hari ini.
+                </p>
+              </div>
+            )}
           </section>
         </>
       )}

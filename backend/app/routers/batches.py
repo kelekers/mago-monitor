@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.models.biopond import Batch, BiopondBox
+from app.models.operations import HarvestRoastLog
 from app.schemas.batch import (
     BatchBoxInfo,
     BatchCreate,
@@ -129,10 +130,23 @@ def update_batch(
 def get_reminders(
     db: Session = Depends(get_db),
 ) -> list[ReminderItem]:
+    today_wib = datetime.now(timezone(timedelta(hours=7))).date()
     stmt = (
         select(Batch)
         .options(joinedload(Batch.box))
         .where(Batch.status == "active")
     )
     active_batches = list(db.scalars(stmt).all())
-    return build_active_reminders(active_batches)
+
+    kasgot_stmt = (
+        select(HarvestRoastLog)
+        .options(joinedload(HarvestRoastLog.batch).joinedload(Batch.box))
+        .where(
+            HarvestRoastLog.kasgot_ready_date.is_not(None),
+            HarvestRoastLog.kasgot_ready_date >= today_wib,
+        )
+        .order_by(HarvestRoastLog.kasgot_ready_date.asc(), HarvestRoastLog.id.asc())
+    )
+    kasgot_logs = list(db.scalars(kasgot_stmt).all())
+
+    return build_active_reminders(active_batches, today=today_wib, kasgot_logs=kasgot_logs)

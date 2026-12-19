@@ -9,7 +9,7 @@ import app.models  # noqa: F401 - ensure all 9 SQLAlchemy models are registered 
 from app.config import settings
 from app.database import Base, SessionLocal, engine, get_db
 from app.models.biopond import BiopondBox
-from app.routers import batches_router, boxes_router, iot_router
+from app.routers import batches_router, boxes_router, iot_router, pickets_router
 from app.services.seeder import seed_default_boxes
 
 
@@ -56,5 +56,6 @@ def health_check(db: Session = Depends(get_db)) -> dict[str, object]:
 api_router.include_router(boxes_router)
 api_router.include_router(batches_router)
 api_router.include_router(iot_router)
+api_router.include_router(pickets_router)
 
 app.include_router(api_router)

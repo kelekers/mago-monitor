@@ -46,10 +46,19 @@ class BatchResponse(BaseModel):
     reminder_text: str
 
 
+ReminderCategory = Literal[
+    "overdue",
+    "harvest_ready",
+    "hatchery_transfer",
+    "kasgot_maturation",
+]
+ReminderPhase = Literal["hatchery", "feeding", "harvest_ready", "overdue", "kasgot"]
+
+
 class ReminderItem(BaseModel):
     priority: int
     severity: Literal["danger", "warning", "info"]
-    category: Literal["overdue", "harvest_ready", "hatchery_transfer"]
+    category: ReminderCategory
     batch_id: int
     box_id: int
     box_code: str
@@ -57,5 +66,6 @@ class ReminderItem(BaseModel):
     rack_group: str
     start_date: date
     age_days: int
-    phase: BatchPhase
+    phase: ReminderPhase
     reminder_text: str
+    kasgot_ready_date: date | None = None

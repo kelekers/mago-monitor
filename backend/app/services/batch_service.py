@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.models.biopond import Batch
+from app.models.operations import HarvestRoastLog
 from app.schemas.batch import BatchPhase, ReminderItem
 
 
@@ -62,12 +63,14 @@ def calculate_batch_cycle(start_date: date, today: date | None = None) -> BatchC
 def build_active_reminders(
     active_batches: list[Batch],
     today: date | None = None,
+    kasgot_logs: list[HarvestRoastLog] | None = None,
 ) -> list[ReminderItem]:
-    """Return prioritized reminders for active batches (overdue, harvest_ready, hatchery day 4)."""
+    """Return prioritized reminders for active batches and maturing Kasgot logs."""
+    reference_date = today or date.today()
     reminders: list[ReminderItem] = []
 
     for batch in active_batches:
-        cycle = calculate_batch_cycle(batch.start_date, today=today)
+        cycle = calculate_batch_cycle(batch.start_date, today=reference_date)
 
         if cycle.phase == "overdue":
             priority = 1
@@ -98,6 +101,40 @@ def build_active_reminders(
                 age_days=cycle.age_days,
                 phase=cycle.phase,
                 reminder_text=cycle.reminder_text,
+            )
+        )
+
+    for log in kasgot_logs or []:
+        if log.kasgot_ready_date is None or log.kasgot_ready_date < reference_date:
+            continue
+        days_remaining = (log.kasgot_ready_date - reference_date).days
+        maturation_day = max(1, (reference_date - log.harvest_date).days + 1)
+        box = log.batch.box
+        if days_remaining == 0:
+            kasgot_text = (
+                f"Pematangan Kasgot ({log.kasgot_kg:g} kg): Hari ini ({log.kasgot_ready_date.isoformat()}) Kasgot siap dipanen/dikemas."
+            )
+        else:
+            kasgot_text = (
+                f"Pematangan Kasgot Hari ke-{maturation_day} ({log.kasgot_kg:g} kg): "
+                f"Lakukan pembalikan/aerasi residu Kasgot (siap {days_remaining} hari lagi, {log.kasgot_ready_date.isoformat()})."
+            )
+
+        reminders.append(
+            ReminderItem(
+                priority=4,
+                severity="info",
+                category="kasgot_maturation",
+                batch_id=log.batch_id,
+                box_id=box.id,
+                box_code=box.code,
+                box_name=box.name,
+                rack_group=box.rack_group,
+                start_date=log.harvest_date,
+                age_days=maturation_day,
+                phase="kasgot",
+                reminder_text=kasgot_text,
+                kasgot_ready_date=log.kasgot_ready_date,
             )
         )
 

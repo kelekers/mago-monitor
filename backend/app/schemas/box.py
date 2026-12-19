@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class ActiveBatchSummary(BaseModel):
     batch_id: int
     start_date: date
+    egg_gram: float | None = None
+    notes: str | None = None
     age_days: int
     phase: Literal["hatchery", "feeding", "harvest_ready", "overdue"]
     reminder_text: str

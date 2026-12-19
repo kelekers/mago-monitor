@@ -18,6 +18,8 @@ def _to_box_response(box: BiopondBox) -> BoxResponse:
         summary = ActiveBatchSummary(
             batch_id=active_batch.id,
             start_date=active_batch.start_date,
+            egg_gram=active_batch.egg_gram,
+            notes=active_batch.notes,
             age_days=cycle.age_days,
             phase=cycle.phase,
             reminder_text=cycle.reminder_text,

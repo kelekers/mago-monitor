@@ -1,14 +1,15 @@
 import { useCallback, useState } from "react";
-import { Box, ClipboardList, ShieldCheck } from "lucide-react";
+import { ClipboardList, ShieldCheck } from "lucide-react";
 
 import { Layout, type TabId } from "./components/Layout";
+import { BoxesPage, type BoxesSubTab } from "./pages/BoxesPage";
 import { MonitorPage } from "./pages/MonitorPage";
 
 interface PlaceholderCardProps {
   title: string;
   subtitle: string;
   description: string;
-  icon: typeof Box;
+  icon: typeof ClipboardList;
 }
 
 function PlaceholderCard({
@@ -37,6 +38,7 @@ function PlaceholderCard({
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>("monitor");
+  const [boxesSubTab, setBoxesSubTab] = useState<BoxesSubTab>("boxes");
   const [sensorOnline, setSensorOnline] = useState<boolean | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -45,17 +47,29 @@ export function App() {
     setRefreshSignal((prev) => prev + 1);
   }, []);
 
-  const handleNavigateToBoxes = useCallback(() => {
+  const handleTabChange = useCallback((tab: TabId) => {
+    if (tab === "boxes") {
+      setBoxesSubTab("boxes");
+    }
+    setActiveTab(tab);
+  }, []);
+
+  const handleNavigateToBoxes = useCallback((subTab: BoxesSubTab = "boxes") => {
+    setBoxesSubTab(subTab);
     setActiveTab("boxes");
   }, []);
 
   return (
     <Layout
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       sensorOnline={sensorOnline}
       isRefreshing={isRefreshing}
-      onRefresh={activeTab === "monitor" ? handleHeaderRefresh : undefined}
+      onRefresh={
+        activeTab === "monitor" || activeTab === "boxes"
+          ? handleHeaderRefresh
+          : undefined
+      }
     >
       {activeTab === "monitor" && (
         <MonitorPage
@@ -67,11 +81,10 @@ export function App() {
       )}
 
       {activeTab === "boxes" && (
-        <PlaceholderCard
-          title="Manajemen Boks Dinamis — Sprint 3"
-          subtitle="Segera Hadir"
-          description="Tambah, ubah label/rak, dan pantau siklus batch biopond (Penetasan, Pembesaran, Panen) secara dinamis sesuai jumlah boks di lapangan."
-          icon={Box}
+        <BoxesPage
+          refreshSignal={refreshSignal}
+          initialSubTab={boxesSubTab}
+          onRefreshingChange={setIsRefreshing}
         />
       )}
 
