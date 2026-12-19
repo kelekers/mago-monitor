@@ -14,6 +14,9 @@ import type {
   HarvestListResponse,
   HarvestResponse,
   HealthResponse,
+  K3ChecklistCreatePayload,
+  K3ChecklistResponse,
+  K3ListResponse,
   PicketCreatePayload,
   PicketResponse,
   PicketTodayResponse,
@@ -22,6 +25,8 @@ import type {
   PondTrialListResponse,
   PondTrialResponse,
   ReminderItem,
+  ReportDataset,
+  ReportSummaryResponse,
   SensorHistoryResponse,
   SensorLatestResponse,
   ShiftType,
@@ -311,4 +316,116 @@ export function deleteCashTransaction(txId: number): Promise<void> {
   return fetchJson<void>(`/cash/${txId}`, {
     method: "DELETE",
   });
+}
+
+export function getK3Logs(limit = 30): Promise<K3ListResponse> {
+  return fetchJson<K3ListResponse>(`/k3?limit=${encodeURIComponent(limit)}`);
+}
+
+export function createK3Log(
+  payload: K3ChecklistCreatePayload,
+): Promise<K3ChecklistResponse> {
+  return fetchJson<K3ChecklistResponse>("/k3", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteK3Log(checkId: number): Promise<void> {
+  return fetchJson<void>(`/k3/${checkId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getReportSummary(): Promise<ReportSummaryResponse> {
+  return fetchJson<ReportSummaryResponse>("/reports/summary");
+}
+
+function extractCsvFilename(
+  contentDisposition: string | null,
+  dataset: ReportDataset,
+): string {
+  if (contentDisposition) {
+    const match = contentDisposition.match(/filename="?([^";]+)"?/i);
+    if (match?.[1]) {
+      return match[1];
+    }
+  }
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(new Date())
+    .replace(/-/g, "");
+  return `mago_monitor_${dataset}_${today}.csv`;
+}
+
+export async function downloadReportCsv(
+  dataset: ReportDataset,
+): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    REQUEST_TIMEOUT_MS,
+  );
+  const url = `${API_BASE_URL}/reports/export?dataset=${encodeURIComponent(dataset)}`;
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "text/csv, application/json" },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      let detail = `Gagal mengunduh laporan CSV (status ${response.status}).`;
+      try {
+        const errorBody = (await response.json()) as { detail?: unknown };
+        if (typeof errorBody.detail === "string" && errorBody.detail.trim()) {
+          detail = errorBody.detail;
+        }
+      } catch {
+        // Ignore non-JSON error body
+      }
+      throw new ApiError(detail, {
+        status: response.status,
+        isNetworkError: false,
+      });
+    }
+
+    const blob = await response.blob();
+    const filename = extractCsvFilename(
+      response.headers.get("Content-Disposition"),
+      dataset,
+    );
+
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+
+    return filename;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError(
+        "Pengunduhan CSV melebihi batas waktu. Coba lagi saat koneksi stabil.",
+        { isNetworkError: true },
+      );
+    }
+    throw new ApiError(
+      "Tidak dapat terhubung ke server untuk mengunduh laporan CSV.",
+      { isNetworkError: true },
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 }

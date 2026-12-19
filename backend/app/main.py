@@ -15,8 +15,10 @@ from app.routers import (
     cash_router,
     harvests_router,
     iot_router,
+    k3_router,
     pickets_router,
     pond_trials_router,
+    reports_router,
     waste_router,
 )
 from app.services.seeder import seed_default_boxes
@@ -45,6 +47,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 api_router = APIRouter(prefix="/api")
@@ -70,5 +73,7 @@ api_router.include_router(waste_router)
 api_router.include_router(harvests_router)
 api_router.include_router(pond_trials_router)
 api_router.include_router(cash_router)
+api_router.include_router(k3_router)
+api_router.include_router(reports_router)
 
 app.include_router(api_router)

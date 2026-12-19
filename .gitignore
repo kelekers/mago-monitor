@@ -3,6 +3,7 @@
 .env.local
 backend/.env
 frontend/.env
+firmware/mago_dht22/secrets.h
 
 # Python & uv
 backend/.venv/

@@ -11,6 +11,7 @@ import {
   RefreshCw,
   School,
   ShieldAlert,
+  ShieldCheck,
   Sun,
   Thermometer,
   Users,
@@ -30,6 +31,7 @@ import {
 import {
   ApiError,
   getBoxes,
+  getK3Logs,
   getLatestSensor,
   getReminders,
   getSensorHistory,
@@ -37,6 +39,7 @@ import {
 } from "../lib/api";
 import type {
   BoxResponse,
+  K3Summary,
   PicketTodayResponse,
   ReminderItem,
   SensorHistoryPoint,
@@ -44,6 +47,7 @@ import type {
   SensorStatus,
 } from "../types/api";
 import type { BoxesSubTab } from "./BoxesPage";
+import type { FinanceSubTab } from "./FinanceK3Page";
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -54,6 +58,7 @@ interface MonitorPageProps {
   onStatusChange: (online: boolean | null) => void;
   onRefreshingChange: (refreshing: boolean) => void;
   onNavigateToBoxes: (subTab?: BoxesSubTab) => void;
+  onNavigateToFinance: (subTab?: FinanceSubTab) => void;
 }
 
 interface ChartDatum {
@@ -228,6 +233,7 @@ export function MonitorPage({
   onStatusChange,
   onRefreshingChange,
   onNavigateToBoxes,
+  onNavigateToFinance,
 }: MonitorPageProps) {
   const [latest, setLatest] = useState<SensorLatestResponse | null>(null);
   const [historyPoints, setHistoryPoints] = useState<SensorHistoryPoint[]>([]);
@@ -236,6 +242,7 @@ export function MonitorPage({
   const [todayPickets, setTodayPickets] = useState<PicketTodayResponse | null>(
     null,
   );
+  const [k3Summary, setK3Summary] = useState<K3Summary | null>(null);
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -252,20 +259,28 @@ export function MonitorPage({
       onRefreshingChange(true);
 
       try {
-        const [latestRes, historyRes, boxesRes, remindersRes, todayPicketsRes] =
-          await Promise.all([
-            getLatestSensor(),
-            getSensorHistory(24),
-            getBoxes(false),
-            getReminders(),
-            getTodayPickets(),
-          ]);
+        const [
+          latestRes,
+          historyRes,
+          boxesRes,
+          remindersRes,
+          todayPicketsRes,
+          k3Res,
+        ] = await Promise.all([
+          getLatestSensor(),
+          getSensorHistory(24),
+          getBoxes(false),
+          getReminders(),
+          getTodayPickets(),
+          getK3Logs(1),
+        ]);
 
         setLatest(latestRes);
         setHistoryPoints(historyRes.points);
         setBoxes(boxesRes);
         setReminders(remindersRes);
         setTodayPickets(todayPicketsRes);
+        setK3Summary(k3Res.summary);
         setErrorMessage(null);
         setLastFetchedAt(new Date());
         onStatusChange(!latestRes.is_offline && latestRes.reading !== null);
@@ -917,6 +932,71 @@ export function MonitorPage({
                 </p>
               </div>
             )}
+          </section>
+
+          {/* 6. Indikator Ringkas Status K3 Hari Ini */}
+          <section
+            aria-label="Status K3 hari ini"
+            className={`rounded-2xl border p-4 flex items-center justify-between gap-3 ${
+              k3Summary?.today_completed && k3Summary.today_all_safe
+                ? "bg-[#EAF3EE] border-[#BFE0CD]"
+                : k3Summary?.today_completed && !k3Summary.gas_safe_today
+                  ? "bg-[#FEF2F2] border-[#FCA5A5]"
+                  : "bg-[#FFFBEB] border-[#FCD34D]"
+            }`}
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white ${
+                  k3Summary?.today_completed && k3Summary.today_all_safe
+                    ? "bg-[#1F6E43]"
+                    : k3Summary?.today_completed && !k3Summary.gas_safe_today
+                      ? "bg-[#DC2626]"
+                      : "bg-[#D97706]"
+                }`}
+              >
+                {k3Summary?.today_completed && k3Summary.today_all_safe ? (
+                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-[#1A241E]">
+                  {k3Summary?.today_completed
+                    ? k3Summary.today_all_safe
+                      ? "Checklist K3 Hari Ini Aman"
+                      : !k3Summary.gas_safe_today
+                        ? "K3: Selang Gas Roaster Belum Aman"
+                        : "Checklist K3 Hari Ini Perlu Perhatian"
+                    : "Checklist K3 Hari Ini Belum Diisi"}
+                </h2>
+                <p className="text-xs text-[#52655A] mt-0.5">
+                  {k3Summary?.today_completed
+                    ? k3Summary.today_all_safe
+                      ? "APD, kebersihan boks, dan keamanan gas roaster sudah terverifikasi."
+                      : "Periksa ulang poin keselamatan sebelum operasional & sangrai."
+                    : "Isi checklist APD & cek selang kompor gas sebelum mulai kerja."}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigateToFinance("k3")}
+              className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                k3Summary?.today_completed && k3Summary.today_all_safe
+                  ? "bg-white text-[#1F6E43] border border-[#BFE0CD] hover:bg-[#F8FAF9]"
+                  : k3Summary?.today_completed && !k3Summary.gas_safe_today
+                    ? "bg-[#DC2626] text-white hover:bg-[#B91C1C]"
+                    : "bg-[#1F6E43] text-white hover:bg-[#195936]"
+              }`}
+            >
+              <span>
+                {k3Summary?.today_completed ? "Lihat K3" : "Isi K3"}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
           </section>
         </>
       )}

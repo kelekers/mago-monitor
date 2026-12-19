@@ -2,13 +2,14 @@ import { useCallback, useState } from "react";
 
 import { Layout, type TabId } from "./components/Layout";
 import { BoxesPage, type BoxesSubTab } from "./pages/BoxesPage";
-import { FinanceK3Page } from "./pages/FinanceK3Page";
+import { FinanceK3Page, type FinanceSubTab } from "./pages/FinanceK3Page";
 import { LogbookPage } from "./pages/LogbookPage";
 import { MonitorPage } from "./pages/MonitorPage";
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>("monitor");
   const [boxesSubTab, setBoxesSubTab] = useState<BoxesSubTab>("boxes");
+  const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>("cash");
   const [sensorOnline, setSensorOnline] = useState<boolean | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -21,6 +22,9 @@ export function App() {
     if (tab === "boxes") {
       setBoxesSubTab("boxes");
     }
+    if (tab === "finance") {
+      setFinanceSubTab("cash");
+    }
     setActiveTab(tab);
   }, []);
 
@@ -28,6 +32,14 @@ export function App() {
     setBoxesSubTab(subTab);
     setActiveTab("boxes");
   }, []);
+
+  const handleNavigateToFinance = useCallback(
+    (subTab: FinanceSubTab = "k3") => {
+      setFinanceSubTab(subTab);
+      setActiveTab("finance");
+    },
+    [],
+  );
 
   return (
     <Layout
@@ -43,6 +55,7 @@ export function App() {
           onStatusChange={setSensorOnline}
           onRefreshingChange={setIsRefreshing}
           onNavigateToBoxes={handleNavigateToBoxes}
+          onNavigateToFinance={handleNavigateToFinance}
         />
       )}
 
@@ -64,6 +77,7 @@ export function App() {
       {activeTab === "finance" && (
         <FinanceK3Page
           refreshSignal={refreshSignal}
+          initialSubTab={financeSubTab}
           onRefreshingChange={setIsRefreshing}
         />
       )}

@@ -326,3 +326,73 @@ export interface CashListResponse {
   items: CashTransactionResponse[];
   summary: CashSummary;
 }
+
+export interface K3ChecklistCreatePayload {
+  check_date?: string;
+  pic_name: string;
+  gloves_mask: boolean;
+  handwash: boolean;
+  box_hygiene: boolean;
+  gas_hose_safe: boolean;
+  notes?: string | null;
+}
+
+export interface K3ChecklistResponse {
+  id: number;
+  check_date: string;
+  pic_name: string;
+  gloves_mask: boolean;
+  handwash: boolean;
+  box_hygiene: boolean;
+  gas_hose_safe: boolean;
+  notes: string | null;
+  all_safe: boolean;
+}
+
+export interface K3Summary {
+  today_completed: boolean;
+  today_all_safe: boolean;
+  gas_safe_today: boolean;
+  total_checks: number;
+  compliance_rate_pct: number;
+}
+
+export interface K3ListResponse {
+  items: K3ChecklistResponse[];
+  summary: K3Summary;
+}
+
+export type ReportDataset =
+  | "summary"
+  | "waste"
+  | "harvests"
+  | "pond_trials"
+  | "cash"
+  | "sensor"
+  | "k3";
+
+export interface ReportSummaryResponse {
+  active_boxes_count: number;
+  active_batches_count: number;
+  harvested_batches_count: number;
+  total_waste_kg: number;
+  waste_runa_kg: number;
+  waste_mbg_kg: number;
+  waste_other_kg: number;
+  total_fresh_maggot_kg: number;
+  total_dry_maggot_kg: number;
+  total_kasgot_kg: number;
+  avg_temp_c: number | null;
+  avg_humidity_pct: number | null;
+  sensor_reading_count: number;
+  pond_trial_count: number;
+  total_pellet_saved_rp: number;
+  total_income_rp: number;
+  total_expense_rp: number;
+  kader_share_rp: number;
+  lembaga_share_rp: number;
+  ops_share_rp: number;
+  remaining_ops_fund_rp: number;
+  k3_total_checks: number;
+  k3_compliance_rate_pct: number;
+}
