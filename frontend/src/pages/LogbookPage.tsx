@@ -3,15 +3,15 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Fish,
   Flame,
-  Leaf,
   Plus,
   Recycle,
-  Scale,
   Sprout,
   Trash2,
-  Users,
+  X,
 } from "lucide-react";
 
 import {
@@ -50,33 +50,37 @@ interface LogbookPageProps {
   onRefreshingChange: (refreshing: boolean) => void;
 }
 
+const STORAGE_LAST_PIC = "mago_last_waste_pic";
+const STORAGE_LAST_PARTNER = "mago_last_pond_partner";
+const QUICK_WEIGHTS_KG = [2, 5, 10, 15];
+
 const WASTE_SOURCE_OPTIONS: {
   value: WasteSource;
   label: string;
-  desc: string;
+  shortDesc: string;
   badgeClass: string;
-  chipActiveClass: string;
+  activeBtnClass: string;
 }[] = [
   {
     value: "RUNA",
     label: "RUNA",
-    desc: "Rumah Tangga",
-    badgeClass: "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]",
-    chipActiveClass: "bg-[#1F6E43] text-white border-[#1F6E43]",
+    shortDesc: "Rumah",
+    badgeClass: "bg-[#E2F5E8] text-[#186A3B]",
+    activeBtnClass: "bg-[#1F8449] text-white border-[#1F8449] shadow-xs",
   },
   {
     value: "MBG",
     label: "MBG",
-    desc: "Sekolah / MBG",
-    badgeClass: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-    chipActiveClass: "bg-[#1D4ED8] text-white border-[#1D4ED8]",
+    shortDesc: "Sekolah",
+    badgeClass: "bg-[#DFF1FE] text-[#075985]",
+    activeBtnClass: "bg-[#0284C7] text-white border-[#0284C7] shadow-xs",
   },
   {
     value: "LAINNYA",
     label: "Lainnya",
-    desc: "Pasar / Mitra",
-    badgeClass: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]",
-    chipActiveClass: "bg-[#D97706] text-white border-[#D97706]",
+    shortDesc: "Pasar",
+    badgeClass: "bg-[#FEF3C7] text-[#92400E]",
+    activeBtnClass: "bg-[#D97706] text-white border-[#D97706] shadow-xs",
   },
 ];
 
@@ -86,11 +90,29 @@ function getWasteBadge(source: WasteSource) {
     found ?? {
       value: source,
       label: source,
-      desc: "",
-      badgeClass: "bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]",
-      chipActiveClass: "bg-[#1F6E43] text-white border-[#1F6E43]",
+      shortDesc: "",
+      badgeClass: "bg-[#EEF2F0] text-[#475569]",
+      activeBtnClass: "bg-[#1F8449] text-white border-[#1F8449]",
     }
   );
+}
+
+function readStoredText(key: string): string {
+  try {
+    return window.localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeStoredText(key: string, value: string): void {
+  try {
+    if (value.trim()) {
+      window.localStorage.setItem(key, value.trim());
+    }
+  } catch {
+    // Ignore storage errors on restricted browsers
+  }
 }
 
 export function LogbookPage({
@@ -110,36 +132,46 @@ export function LogbookPage({
   // Data states
   const [wasteFilter, setWasteFilter] = useState<WasteSource | "">("");
   const [wasteData, setWasteData] = useState<WasteListResponse | null>(null);
-  const [harvestData, setHarvestData] = useState<HarvestListResponse | null>(null);
+  const [harvestData, setHarvestData] = useState<HarvestListResponse | null>(
+    null,
+  );
   const [activeBatches, setActiveBatches] = useState<BatchResponse[]>([]);
   const [harvestedBatches, setHarvestedBatches] = useState<BatchResponse[]>([]);
   const [pondData, setPondData] = useState<PondTrialListResponse | null>(null);
 
-  // Waste form states
-  const [wasteDate, setWasteDate] = useState(getTodayWibIso);
+  // Waste form states (minimal by default)
   const [wasteSource, setWasteSource] = useState<WasteSource>("RUNA");
   const [wasteWeight, setWasteWeight] = useState("");
-  const [wastePic, setWastePic] = useState("");
+  const [wastePic, setWastePic] = useState(() =>
+    readStoredText(STORAGE_LAST_PIC),
+  );
+  const [wasteDate, setWasteDate] = useState(getTodayWibIso);
   const [wasteNotes, setWasteNotes] = useState("");
+  const [showWasteExtras, setShowWasteExtras] = useState(false);
   const [wasteSubmitting, setWasteSubmitting] = useState(false);
 
-  // Harvest form states
+  // Harvest form states (progressive disclosure for roaster & kasgot)
   const [harvestBatchId, setHarvestBatchId] = useState<string>("");
   const [markBatchHarvested, setMarkBatchHarvested] = useState(true);
   const [harvestDate, setHarvestDate] = useState(getTodayWibIso);
   const [freshKg, setFreshKg] = useState("");
+  const [showRoasterFields, setShowRoasterFields] = useState(false);
   const [roastedInputKg, setRoastedInputKg] = useState("");
   const [dryKg, setDryKg] = useState("");
+  const [showHarvestExtras, setShowHarvestExtras] = useState(false);
   const [kasgotKg, setKasgotKg] = useState("");
   const [harvestNotes, setHarvestNotes] = useState("");
   const [harvestSubmitting, setHarvestSubmitting] = useState(false);
 
-  // Pond trial form states
-  const [trialDate, setTrialDate] = useState(getTodayWibIso);
-  const [partnerName, setPartnerName] = useState("");
+  // Pond trial form states (minimal by default)
   const [pondType, setPondType] = useState<PondType>("uji");
+  const [partnerName, setPartnerName] = useState(() =>
+    readStoredText(STORAGE_LAST_PARTNER),
+  );
   const [sampleFishCount, setSampleFishCount] = useState("");
   const [avgWeightGram, setAvgWeightGram] = useState("");
+  const [showPondExtras, setShowPondExtras] = useState(false);
+  const [trialDate, setTrialDate] = useState(getTodayWibIso);
   const [pelletSavedRp, setPelletSavedRp] = useState("");
   const [mortalityCount, setMortalityCount] = useState("0");
   const [trialNotes, setTrialNotes] = useState("");
@@ -152,6 +184,12 @@ export function LogbookPage({
   const showToast = useCallback((type: "success" | "error", text: string) => {
     setFeedback({ type, text });
   }, []);
+
+  useEffect(() => {
+    if (!feedback || feedback.type !== "success") return;
+    const timer = window.setTimeout(() => setFeedback(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
 
   const loadAllData = useCallback(
     async (sourceFilter: WasteSource | "" = wasteFilter) => {
@@ -175,7 +213,7 @@ export function LogbookPage({
         const msg =
           err instanceof ApiError
             ? err.message
-            : "Gagal memuat data logbook produksi.";
+            : "Gagal memuat catatan produksi.";
         setErrorMessage(msg);
       } finally {
         setLoading(false);
@@ -189,7 +227,6 @@ export function LogbookPage({
     void loadAllData(wasteFilter);
   }, [loadAllData, refreshSignal, wasteFilter]);
 
-  // Select first available batch automatically if none selected
   useEffect(() => {
     if (harvestBatchId) {
       const stillExists =
@@ -217,11 +254,12 @@ export function LogbookPage({
     );
   }, [activeBatches, harvestedBatches, harvestBatchId]);
 
-  // Real-time preview for Harvest & Roaster form
   const harvestPreview = useMemo(() => {
-    const parsedRoasted = parseFloat(roastedInputKg) || 0;
-    const parsedDry = parseFloat(dryKg) || 0;
-    const parsedKasgot = parseFloat(kasgotKg) || 0;
+    const parsedRoasted = showRoasterFields
+      ? parseFloat(roastedInputKg) || 0
+      : 0;
+    const parsedDry = showRoasterFields ? parseFloat(dryKg) || 0 : 0;
+    const parsedKasgot = showHarvestExtras ? parseFloat(kasgotKg) || 0 : 0;
 
     let shrinkagePct: number | null = null;
     if (parsedRoasted > 0 && parsedDry >= 0 && parsedDry <= parsedRoasted) {
@@ -233,7 +271,14 @@ export function LogbookPage({
       parsedKasgot > 0 && harvestDate ? addDaysIso(harvestDate, 10) : null;
 
     return { shrinkagePct, kasgotReadyDate };
-  }, [roastedInputKg, dryKg, kasgotKg, harvestDate]);
+  }, [
+    showRoasterFields,
+    roastedInputKg,
+    dryKg,
+    showHarvestExtras,
+    kasgotKg,
+    harvestDate,
+  ]);
 
   // Handlers: Waste
   async function handleWasteSubmit(e: FormEvent) {
@@ -242,11 +287,11 @@ export function LogbookPage({
 
     const weight = parseFloat(wasteWeight);
     if (!Number.isFinite(weight) || weight <= 0) {
-      showToast("error", "Berat sampah harus lebih dari 0 kg.");
+      showToast("error", "Isi berat sampah lebih dari 0 kg.");
       return;
     }
     if (!wastePic.trim()) {
-      showToast("error", "Nama PIC wajib diisi.");
+      showToast("error", "Isi nama petugas dulu ya.");
       return;
     }
 
@@ -259,17 +304,19 @@ export function LogbookPage({
         pic_name: wastePic.trim(),
         notes: wasteNotes.trim() || null,
       });
+      writeStoredText(STORAGE_LAST_PIC, wastePic);
       setWasteWeight("");
       setWasteNotes("");
+      setShowWasteExtras(false);
       showToast(
         "success",
-        `Log sampah ${wasteSource} (${formatDecimal(weight)} kg) berhasil dicatat.`,
+        `Tercatat! Sampah ${wasteSource} ${formatDecimal(weight)} kg tersimpan.`,
       );
       await loadAllData(wasteFilter);
     } catch (err) {
       showToast(
         "error",
-        err instanceof ApiError ? err.message : "Gagal menyimpan log sampah.",
+        err instanceof ApiError ? err.message : "Gagal menyimpan catatan.",
       );
     } finally {
       setWasteSubmitting(false);
@@ -283,12 +330,12 @@ export function LogbookPage({
     try {
       await deleteWasteLog(id);
       setConfirmDeleteKey(null);
-      showToast("success", "Log sampah berhasil dihapus.");
+      showToast("success", "Catatan sampah dihapus.");
       await loadAllData(wasteFilter);
     } catch (err) {
       showToast(
         "error",
-        err instanceof ApiError ? err.message : "Gagal menghapus log sampah.",
+        err instanceof ApiError ? err.message : "Gagal menghapus catatan.",
       );
     } finally {
       setDeletingKey(null);
@@ -302,17 +349,19 @@ export function LogbookPage({
 
     const batchIdNum = Number(harvestBatchId);
     if (!batchIdNum) {
-      showToast(
-        "error",
-        "Pilih batch terlebih dahulu. Mulai batch baru di tab Boks jika belum ada.",
-      );
+      showToast("error", "Mulai siklus boks dulu di menu Boks.");
       return;
     }
 
     const fresh = freshKg.trim() === "" ? 0 : parseFloat(freshKg);
-    const roasted = roastedInputKg.trim() === "" ? 0 : parseFloat(roastedInputKg);
-    const dry = dryKg.trim() === "" ? 0 : parseFloat(dryKg);
-    const kasgot = kasgotKg.trim() === "" ? 0 : parseFloat(kasgotKg);
+    const roasted =
+      showRoasterFields && roastedInputKg.trim() !== ""
+        ? parseFloat(roastedInputKg)
+        : 0;
+    const dry =
+      showRoasterFields && dryKg.trim() !== "" ? parseFloat(dryKg) : 0;
+    const kasgot =
+      showHarvestExtras && kasgotKg.trim() !== "" ? parseFloat(kasgotKg) : 0;
 
     if (
       !Number.isFinite(fresh) ||
@@ -324,23 +373,17 @@ export function LogbookPage({
       !Number.isFinite(kasgot) ||
       kasgot < 0
     ) {
-      showToast("error", "Semua nilai berat harus berupa angka 0 atau lebih.");
+      showToast("error", "Angka berat harus 0 atau lebih.");
       return;
     }
 
     if (fresh > 0 && roasted > fresh) {
-      showToast(
-        "error",
-        "Berat masuk mesin roaster tidak boleh melebihi berat maggot segar.",
-      );
+      showToast("error", "Berat sangrai tidak boleh melebihi maggot segar.");
       return;
     }
 
     if (dry > roasted) {
-      showToast(
-        "error",
-        "Hasil maggot kering tidak boleh melebihi berat masuk mesin roaster.",
-      );
+      showToast("error", "Hasil kering tidak boleh melebihi berat sangrai.");
       return;
     }
 
@@ -362,12 +405,14 @@ export function LogbookPage({
       setDryKg("");
       setKasgotKg("");
       setHarvestNotes("");
-      showToast("success", "Catatan panen & sangrai roaster berhasil disimpan.");
+      setShowRoasterFields(false);
+      setShowHarvestExtras(false);
+      showToast("success", "Catatan panen berhasil disimpan!");
       await loadAllData(wasteFilter);
     } catch (err) {
       showToast(
         "error",
-        err instanceof ApiError ? err.message : "Gagal menyimpan log panen.",
+        err instanceof ApiError ? err.message : "Gagal menyimpan panen.",
       );
     } finally {
       setHarvestSubmitting(false);
@@ -381,12 +426,12 @@ export function LogbookPage({
     try {
       await deleteHarvest(id);
       setConfirmDeleteKey(null);
-      showToast("success", "Catatan panen berhasil dihapus.");
+      showToast("success", "Catatan panen dihapus.");
       await loadAllData(wasteFilter);
     } catch (err) {
       showToast(
         "error",
-        err instanceof ApiError ? err.message : "Gagal menghapus catatan panen.",
+        err instanceof ApiError ? err.message : "Gagal menghapus panen.",
       );
     } finally {
       setDeletingKey(null);
@@ -400,27 +445,33 @@ export function LogbookPage({
 
     const fishCount = parseInt(sampleFishCount, 10);
     const weightGram = parseFloat(avgWeightGram);
-    const savedRp = pelletSavedRp.trim() === "" ? 0 : parseInt(pelletSavedRp, 10);
-    const mortality = mortalityCount.trim() === "" ? 0 : parseInt(mortalityCount, 10);
+    const savedRp =
+      showPondExtras && pelletSavedRp.trim() !== ""
+        ? parseInt(pelletSavedRp, 10)
+        : 0;
+    const mortality =
+      showPondExtras && mortalityCount.trim() !== ""
+        ? parseInt(mortalityCount, 10)
+        : 0;
 
     if (!partnerName.trim()) {
-      showToast("error", "Nama pembudidaya mitra wajib diisi.");
+      showToast("error", "Isi nama pemilik kolam dulu ya.");
       return;
     }
     if (!Number.isFinite(fishCount) || fishCount <= 0) {
-      showToast("error", "Jumlah ikan sampel harus lebih dari 0 ekor.");
+      showToast("error", "Jumlah ikan dicek harus lebih dari 0.");
       return;
     }
     if (!Number.isFinite(weightGram) || weightGram <= 0) {
-      showToast("error", "Bobot rata-rata ikan harus lebih dari 0 gram.");
+      showToast("error", "Berat ikan per ekor harus lebih dari 0 gram.");
       return;
     }
     if (!Number.isFinite(savedRp) || savedRp < 0) {
-      showToast("error", "Estimasi hemat pelet tidak boleh negatif.");
+      showToast("error", "Hemat pelet tidak boleh minus.");
       return;
     }
     if (!Number.isFinite(mortality) || mortality < 0) {
-      showToast("error", "Mortalitas tidak boleh negatif.");
+      showToast("error", "Jumlah ikan mati tidak boleh minus.");
       return;
     }
 
@@ -436,17 +487,19 @@ export function LogbookPage({
         mortality_count: mortality,
         notes: trialNotes.trim() || null,
       });
+      writeStoredText(STORAGE_LAST_PARTNER, partnerName);
       setSampleFishCount("");
       setAvgWeightGram("");
       setPelletSavedRp("");
       setMortalityCount("0");
       setTrialNotes("");
-      showToast("success", "Catatan sampling uji kolam berhasil disimpan.");
+      setShowPondExtras(false);
+      showToast("success", "Catatan cek ikan tersimpan!");
       await loadAllData(wasteFilter);
     } catch (err) {
       showToast(
         "error",
-        err instanceof ApiError ? err.message : "Gagal menyimpan uji kolam.",
+        err instanceof ApiError ? err.message : "Gagal menyimpan cek kolam.",
       );
     } finally {
       setTrialSubmitting(false);
@@ -460,12 +513,12 @@ export function LogbookPage({
     try {
       await deletePondTrial(id);
       setConfirmDeleteKey(null);
-      showToast("success", "Catatan uji kolam berhasil dihapus.");
+      showToast("success", "Catatan cek kolam dihapus.");
       await loadAllData(wasteFilter);
     } catch (err) {
       showToast(
         "error",
-        err instanceof ApiError ? err.message : "Gagal menghapus uji kolam.",
+        err instanceof ApiError ? err.message : "Gagal menghapus catatan.",
       );
     } finally {
       setDeletingKey(null);
@@ -473,148 +526,166 @@ export function LogbookPage({
   }
 
   return (
-    <div className="space-y-4 pb-6">
-      {/* Sub-Tab Switcher */}
-      <div className="rounded-2xl bg-[#EAF3EE] p-1.5 grid grid-cols-3 gap-1 border border-[#D6E4DC]">
+    <div className="space-y-4 pb-4">
+      {/* Colorful 3-Tab Switcher (Short 1-Word Labels — Zero Wrap) */}
+      <div
+        role="tablist"
+        aria-label="Pilih jenis catatan"
+        className="rounded-2xl bg-[#E7F4EB] p-1.5 grid grid-cols-3 gap-1.5 border border-[#C6E4D0]"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={subTab === "waste"}
           onClick={() => {
             setSubTab("waste");
             setFeedback(null);
           }}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+          className={`min-h-[46px] px-2 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
             subTab === "waste"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1A241E] hover:bg-white/70"
+              ? "bg-[#1F8449] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-white/70"
           }`}
         >
-          <Recycle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Sampah</span>
+          <Recycle className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+          <span>Sampah</span>
         </button>
+
         <button
           type="button"
+          role="tab"
+          aria-selected={subTab === "harvest"}
           onClick={() => {
             setSubTab("harvest");
             setFeedback(null);
           }}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+          className={`min-h-[46px] px-2 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
             subTab === "harvest"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1A241E] hover:bg-white/70"
+              ? "bg-[#D97706] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-white/70"
           }`}
         >
-          <Flame className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Panen & Roaster</span>
+          <Flame className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+          <span>Panen</span>
         </button>
+
         <button
           type="button"
+          role="tab"
+          aria-selected={subTab === "pond"}
           onClick={() => {
             setSubTab("pond");
             setFeedback(null);
           }}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+          className={`min-h-[46px] px-2 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
             subTab === "pond"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1A241E] hover:bg-white/70"
+              ? "bg-[#0284C7] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-white/70"
           }`}
         >
-          <Fish className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Uji Kolam</span>
+          <Fish className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+          <span>Kolam</span>
         </button>
       </div>
 
-      {/* Global Error / Feedback */}
+      {/* Error / Feedback Toast */}
       {errorMessage && (
-        <div className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 flex items-start gap-3 text-sm text-[#991B1B]">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626] mt-0.5" />
-          <div className="flex-1">
-            <p className="font-bold">Gagal memuat data</p>
-            <p className="mt-0.5">{errorMessage}</p>
-          </div>
+        <div
+          role="alert"
+          className="rounded-3xl bg-[#FEE7E5] border border-[#F7B2AC] p-4 flex items-center gap-3 text-sm font-bold text-[#8F1D1D]"
+        >
+          <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626]" />
+          <span>{errorMessage}</span>
         </div>
       )}
 
       {feedback && (
         <div
-          className={`rounded-2xl p-3.5 flex items-center gap-2.5 text-sm font-semibold border ${
+          role="status"
+          className={`rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 text-sm font-bold border shadow-xs ${
             feedback.type === "success"
-              ? "bg-[#EAF3EE] border-[#BFE0CD] text-[#1F6E43]"
-              : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+              ? "bg-[#1F8449] border-[#196E3C] text-white"
+              : "bg-[#FEE7E5] border-[#F7B2AC] text-[#B91C1C]"
           }`}
         >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-          )}
-          <span>{feedback.text}</span>
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Tutup"
+            className="p-1 rounded-lg hover:bg-black/10 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* ==================== SUB-TAB 1: SAMPAH MASUK ==================== */}
+      {/* ==================== TAB 1: SAMPAH MASUK ==================== */}
       {subTab === "waste" && (
         <div className="space-y-4">
-          {/* Summary Card */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1A241E] flex items-center gap-2">
-                <Recycle className="w-4 h-4 text-[#1F6E43]" />
-                Ringkasan Sampah Organik Masuk
-              </h2>
-              <span className="text-xs font-semibold text-[#52655A]">
-                {wasteData?.summary.total_count ?? 0} catatan
-              </span>
-            </div>
-
+          {/* Hero Summary Card */}
+          <section className="rounded-3xl bg-gradient-to-br from-[#E5F5E9] via-[#ECF8EE] to-[#DCF0E2] border border-[#C2E4CD] p-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#EAF3EE] border border-[#C6DFD1] p-3">
-                <p className="text-xs font-semibold text-[#52655A]">
-                  Total Terolah
+              <div className="rounded-2xl bg-[#FFFFFF] p-3.5 shadow-2xs">
+                <p className="text-[13px] font-bold text-[#4B6656]">
+                  Total Sampah
                 </p>
-                <p className="text-2xl font-extrabold text-[#1F6E43] mt-0.5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#15693A] tabular-nums mt-0.5">
                   {formatDecimal(wasteData?.summary.total_kg ?? 0)}{" "}
-                  <span className="text-sm font-bold">kg</span>
+                  <span className="text-base font-bold">kg</span>
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-xs font-semibold text-[#52655A]">
-                  Bulan Ini (WIB)
+              <div className="rounded-2xl bg-[#FFFFFF] p-3.5 shadow-2xs">
+                <p className="text-[13px] font-bold text-[#4B6656]">
+                  Bulan Ini
                 </p>
-                <p className="text-2xl font-extrabold text-[#1A241E] mt-0.5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#123321] tabular-nums mt-0.5">
                   {formatDecimal(wasteData?.summary.monthly_kg ?? 0)}{" "}
-                  <span className="text-sm font-bold text-[#52655A]">kg</span>
+                  <span className="text-base font-bold text-[#4B6656]">kg</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-2">
               {WASTE_SOURCE_OPTIONS.map((opt) => (
-                <div
+                <span
                   key={opt.value}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${opt.badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-bold ${opt.badgeClass}`}
                 >
-                  <span>{opt.label}:</span>
+                  <span>{opt.label}</span>
                   <span>
-                    {formatDecimal(wasteData?.summary.by_source[opt.value] ?? 0)} kg
+                    {formatDecimal(
+                      wasteData?.summary.by_source[opt.value] ?? 0,
+                    )}{" "}
+                    kg
                   </span>
-                </div>
+                </span>
               ))}
             </div>
           </section>
 
-          {/* Quick Input Form */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4">
-            <h3 className="text-sm font-bold text-[#1A241E] mb-3 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#1F6E43]" />
-              Catat Sampah Masuk Harian
-            </h3>
+          {/* Simple 3-Step Waste Form */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)]">
+            <h2 className="text-lg font-extrabold text-[#14291E] mb-3.5 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-[#E2F5E8] text-[#1F8449] flex items-center justify-center">
+                <Plus className="w-5 h-5" />
+              </span>
+              <span>Catat Sampah Hari Ini</span>
+            </h2>
 
-            <form onSubmit={handleWasteSubmit} className="space-y-3">
-              {/* Source selector buttons */}
-              <div>
-                <label className="block text-xs font-bold text-[#52655A] mb-1.5">
-                  Sumber Sampah
-                </label>
+            <form onSubmit={handleWasteSubmit} className="space-y-4">
+              {/* Step 1: Source */}
+              <div className="space-y-1.5">
+                <span className="block text-sm font-extrabold text-[#24402F]">
+                  1. Dari mana sampahnya?
+                </span>
                 <div className="grid grid-cols-3 gap-2">
                   {WASTE_SOURCE_OPTIONS.map((opt) => {
                     const active = wasteSource === opt.value;
@@ -623,19 +694,21 @@ export function LogbookPage({
                         key={opt.value}
                         type="button"
                         onClick={() => setWasteSource(opt.value)}
-                        className={`py-2.5 px-2 rounded-xl border text-center transition-colors ${
+                        className={`min-h-[58px] px-2 py-2 rounded-2xl border text-center transition cursor-pointer ${
                           active
-                            ? opt.chipActiveClass
-                            : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC] hover:bg-[#EAF3EE]"
+                            ? opt.activeBtnClass
+                            : "bg-[#F6FAF4] text-[#1E3B2B] border-[#DCEAE0] hover:bg-[#EAF6EE]"
                         }`}
                       >
-                        <div className="text-xs font-extrabold">{opt.label}</div>
+                        <div className="text-sm font-extrabold leading-tight">
+                          {opt.label}
+                        </div>
                         <div
-                          className={`text-[10px] mt-0.5 ${
-                            active ? "text-white/90" : "text-[#52655A]"
+                          className={`text-[13px] font-semibold mt-0.5 ${
+                            active ? "text-white/90" : "text-[#587263]"
                           }`}
                         >
-                          {opt.desc}
+                          {opt.shortDesc}
                         </div>
                       </button>
                     );
@@ -643,103 +716,149 @@ export function LogbookPage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="waste-date"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Tanggal
-                  </label>
-                  <input
-                    id="waste-date"
-                    type="date"
-                    value={wasteDate}
-                    onChange={(e) => setWasteDate(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="waste-weight"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Berat (kg) *
-                  </label>
+              {/* Step 2: Weight + Quick Chips */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="waste-weight"
+                  className="block text-sm font-extrabold text-[#24402F]"
+                >
+                  2. Berat berapa kg?
+                </label>
+                <div className="relative">
                   <input
                     id="waste-weight"
                     type="number"
+                    inputMode="decimal"
                     step="0.1"
                     min="0.1"
-                    placeholder="cth. 12.5"
+                    placeholder="0"
                     value={wasteWeight}
                     onChange={(e) => setWasteWeight(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
+                    className="w-full min-h-[54px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] pl-4 pr-14 text-2xl font-extrabold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                   />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-base font-extrabold text-[#4B6656]">
+                    kg
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {QUICK_WEIGHTS_KG.map((kg) => (
+                    <button
+                      key={kg}
+                      type="button"
+                      onClick={() => setWasteWeight(String(kg))}
+                      className={`min-h-[38px] rounded-xl text-sm font-extrabold border transition cursor-pointer ${
+                        wasteWeight === String(kg)
+                          ? "bg-[#E2F5E8] text-[#15693A] border-[#76C693]"
+                          : "bg-[#F8FBF8] text-[#3B5948] border-[#DCEAE0] hover:bg-[#EDF7F0]"
+                      }`}
+                    >
+                      {kg} kg
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div>
+              {/* Step 3: Petugas */}
+              <div className="space-y-1.5">
                 <label
                   htmlFor="waste-pic"
-                  className="block text-xs font-bold text-[#52655A] mb-1"
+                  className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  Nama PIC / Petugas *
+                  3. Nama petugas
                 </label>
                 <input
                   id="waste-pic"
                   type="text"
-                  placeholder="cth. Bu Siti / Kang Dedi"
+                  placeholder="Contoh: Bu Siti"
                   value={wastePic}
                   onChange={(e) => setWastePic(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
+                  className="w-full min-h-[50px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] px-4 text-base font-bold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                 />
               </div>
 
+              {/* Optional Toggle: Date & Notes */}
               <div>
-                <label
-                  htmlFor="waste-notes"
-                  className="block text-xs font-bold text-[#52655A] mb-1"
+                <button
+                  type="button"
+                  onClick={() => setShowWasteExtras((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1E7E45] hover:underline cursor-pointer"
                 >
-                  Catatan (opsional)
-                </label>
-                <input
-                  id="waste-notes"
-                  type="text"
-                  placeholder="cth. Sisa sayur & nasi, sudah ditiriskan"
-                  value={wasteNotes}
-                  onChange={(e) => setWasteNotes(e.target.value)}
-                  className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                />
+                  {showWasteExtras ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                  <span>
+                    {showWasteExtras
+                      ? "Sembunyikan tanggal & catatan"
+                      : "Ubah tanggal atau tambah catatan (opsional)"}
+                  </span>
+                </button>
+
+                {showWasteExtras && (
+                  <div className="mt-3 space-y-3 rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="waste-date"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Tanggal
+                      </label>
+                      <input
+                        id="waste-date"
+                        type="date"
+                        value={wasteDate}
+                        onChange={(e) => setWasteDate(e.target.value)}
+                        required
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base font-semibold text-[#123321]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="waste-notes"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Catatan
+                      </label>
+                      <input
+                        id="waste-notes"
+                        type="text"
+                        placeholder="Contoh: Sisa sayur sudah ditiriskan"
+                        value={wasteNotes}
+                        onChange={(e) => setWasteNotes(e.target.value)}
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base text-[#123321]"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={wasteSubmitting}
-                className="w-full rounded-xl bg-[#1F6E43] hover:bg-[#195936] disabled:opacity-60 text-white font-bold py-3 text-sm transition-colors"
+                className="w-full min-h-[54px] rounded-2xl bg-[#1F8449] hover:bg-[#196E3C] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-xs transition cursor-pointer"
               >
-                {wasteSubmitting ? "Menyimpan..." : "Simpan Log Sampah"}
+                {wasteSubmitting ? "Menyimpan..." : "Simpan Catatan Sampah"}
               </button>
             </form>
           </section>
 
-          {/* Filter + History List */}
+          {/* Filter + Waste History */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-[#1A241E]">
-                Riwayat Sampah Masuk
+              <h3 className="text-base font-extrabold text-[#14291E]">
+                Riwayat Sampah
               </h3>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setWasteFilter("")}
-                  className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                  className={`min-h-[36px] px-3 rounded-full text-[13px] font-bold border cursor-pointer ${
                     wasteFilter === ""
-                      ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                      : "bg-white text-[#52655A] border-[#D6E4DC]"
+                      ? "bg-[#1F8449] text-white border-[#1F8449]"
+                      : "bg-white text-[#4B6656] border-[#DCEAE0]"
                   }`}
                 >
                   Semua
@@ -749,10 +868,10 @@ export function LogbookPage({
                     key={opt.value}
                     type="button"
                     onClick={() => setWasteFilter(opt.value)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                    className={`min-h-[36px] px-3 rounded-full text-[13px] font-bold border cursor-pointer ${
                       wasteFilter === opt.value
-                        ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                        : "bg-white text-[#52655A] border-[#D6E4DC]"
+                        ? "bg-[#1F8449] text-white border-[#1F8449]"
+                        : "bg-white text-[#4B6656] border-[#DCEAE0]"
                     }`}
                   >
                     {opt.label}
@@ -762,11 +881,11 @@ export function LogbookPage({
             </div>
 
             {loading && !wasteData ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Memuat riwayat sampah...
+              <div className="rounded-3xl bg-white border border-[#DCEAE0] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Memuat riwayat...
               </div>
             ) : !wasteData || wasteData.items.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
                 Belum ada catatan sampah masuk.
               </div>
             ) : (
@@ -778,45 +897,44 @@ export function LogbookPage({
                   return (
                     <div
                       key={item.id}
-                      className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5 flex items-start justify-between gap-3"
+                      className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 flex items-center justify-between gap-3"
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.badgeClass}`}
+                            className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${badge.badgeClass}`}
                           >
                             {badge.label}
                           </span>
-                          <span className="text-base font-extrabold text-[#1A241E]">
+                          <span className="text-lg font-extrabold text-[#123321]">
                             {formatDecimal(item.weight_kg)} kg
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-[#52655A]">
-                          {formatDateId(item.log_date)} &middot; PIC:{" "}
-                          <span className="text-[#1A241E]">{item.pic_name}</span>
+                        <p className="text-sm font-semibold text-[#4B6656]">
+                          {formatDateId(item.log_date)} • {item.pic_name}
                         </p>
                         {item.notes && (
-                          <p className="text-xs text-[#52655A] break-words">
+                          <p className="text-sm text-[#587263] break-words">
                             {item.notes}
                           </p>
                         )}
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-1">
+                      <div className="shrink-0 flex items-center gap-1.5">
                         {isConfirming ? (
                           <>
                             <button
                               type="button"
                               disabled={deletingKey === delKey}
                               onClick={() => void handleDeleteWaste(item.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#DC2626] text-white text-xs font-bold"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#DC2626] text-white text-[13px] font-bold cursor-pointer"
                             >
                               {deletingKey === delKey ? "..." : "Hapus"}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteKey(null)}
-                              className="px-2 py-1.5 rounded-lg bg-[#F3F4F6] text-[#374151] text-xs font-bold"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#F1F5F3] text-[#4B6656] text-[13px] font-bold cursor-pointer"
                             >
                               Batal
                             </button>
@@ -825,10 +943,10 @@ export function LogbookPage({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteKey(delKey)}
-                            aria-label="Hapus log sampah"
-                            className="p-2 rounded-xl text-[#52655A] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                            aria-label="Hapus catatan sampah"
+                            className="w-10 h-10 rounded-xl text-[#6A8274] hover:text-[#DC2626] hover:bg-[#FEE7E5] inline-flex items-center justify-center transition cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4.5 h-4.5" />
                           </button>
                         )}
                       </div>
@@ -841,79 +959,71 @@ export function LogbookPage({
         </div>
       )}
 
-      {/* ==================== SUB-TAB 2: PANEN & ROASTER ==================== */}
+      {/* ==================== TAB 2: PANEN & ROASTER ==================== */}
       {subTab === "harvest" && (
         <div className="space-y-4">
-          {/* 2x2 Summary Cards */}
-          <section className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#52655A]">
-                <Scale className="w-3.5 h-3.5 text-[#1F6E43]" />
-                <span>Maggot Segar</span>
+          {/* Hero Summary Card (Warm Amber) */}
+          <section className="rounded-3xl bg-gradient-to-br from-[#FEF4D6] via-[#FEF7E2] to-[#FDEBB8] border border-[#F5CF6E] p-4 space-y-2.5">
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl bg-[#FFFFFF] p-3 text-center shadow-2xs">
+                <p className="text-[13px] font-bold text-[#4B6656]">Segar</p>
+                <p className="text-xl font-extrabold text-[#18723E] tabular-nums mt-0.5">
+                  {formatDecimal(harvestData?.summary.total_fresh_kg ?? 0)}
+                  <span className="text-[13px] font-bold"> kg</span>
+                </p>
               </div>
-              <p className="text-xl font-extrabold text-[#1A241E] mt-1">
-                {formatDecimal(harvestData?.summary.total_fresh_kg ?? 0)}{" "}
-                <span className="text-xs font-bold text-[#52655A]">kg</span>
-              </p>
+              <div className="rounded-2xl bg-[#FFFFFF] p-3 text-center shadow-2xs">
+                <p className="text-[13px] font-bold text-[#4B6656]">Kering</p>
+                <p className="text-xl font-extrabold text-[#C26208] tabular-nums mt-0.5">
+                  {formatDecimal(harvestData?.summary.total_dry_kg ?? 0)}
+                  <span className="text-[13px] font-bold"> kg</span>
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#FFFFFF] p-3 text-center shadow-2xs">
+                <p className="text-[13px] font-bold text-[#4B6656]">Kasgot</p>
+                <p className="text-xl font-extrabold text-[#0F766E] tabular-nums mt-0.5">
+                  {formatDecimal(harvestData?.summary.total_kasgot_kg ?? 0)}
+                  <span className="text-[13px] font-bold"> kg</span>
+                </p>
+              </div>
             </div>
 
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#52655A]">
-                <Flame className="w-3.5 h-3.5 text-[#D97706]" />
-                <span>Maggot Kering</span>
-              </div>
-              <p className="text-xl font-extrabold text-[#1F6E43] mt-1">
-                {formatDecimal(harvestData?.summary.total_dry_kg ?? 0)}{" "}
-                <span className="text-xs font-bold text-[#52655A]">kg</span>
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#EAF3EE] border border-[#C6DFD1] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#52655A]">
-                <Leaf className="w-3.5 h-3.5 text-[#1F6E43]" />
-                <span>Rata-rata Susut</span>
-              </div>
-              <p className="text-xl font-extrabold text-[#1F6E43] mt-1">
-                {harvestData?.summary.avg_shrinkage_pct !== null &&
-                harvestData?.summary.avg_shrinkage_pct !== undefined
-                  ? `${formatDecimal(harvestData.summary.avg_shrinkage_pct)}%`
-                  : "—"}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#52655A]">
-                <Sprout className="w-3.5 h-3.5 text-[#2E8B57]" />
-                <span>Total Kasgot</span>
-              </div>
-              <p className="text-xl font-extrabold text-[#1A241E] mt-1">
-                {formatDecimal(harvestData?.summary.total_kasgot_kg ?? 0)}{" "}
-                <span className="text-xs font-bold text-[#52655A]">kg</span>
-              </p>
-            </div>
+            {harvestData?.summary.avg_shrinkage_pct !== null &&
+              harvestData?.summary.avg_shrinkage_pct !== undefined && (
+                <div className="text-center">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 text-[13px] font-bold text-[#8A4B08]">
+                    <Flame className="w-4 h-4 text-[#D97706]" />
+                    <span>
+                      Rata-rata susut sangrai:{" "}
+                      {formatDecimal(harvestData.summary.avg_shrinkage_pct)}%
+                    </span>
+                  </span>
+                </div>
+              )}
           </section>
 
-          {/* Harvest & Roaster Form */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4">
-            <h3 className="text-sm font-bold text-[#1A241E] mb-3 flex items-center gap-2">
-              <Flame className="w-4 h-4 text-[#1F6E43]" />
-              Catat Panen & Sangrai Roaster
-            </h3>
+          {/* Simple Harvest Form (2 Core Fields + 2 Optional Toggles) */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)]">
+            <h2 className="text-lg font-extrabold text-[#14291E] mb-3.5 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center">
+                <Flame className="w-5 h-5" />
+              </span>
+              <span>Catat Hasil Panen</span>
+            </h2>
 
-            <form onSubmit={handleHarvestSubmit} className="space-y-3">
-              {/* Batch selector */}
-              <div>
+            <form onSubmit={handleHarvestSubmit} className="space-y-4">
+              {/* Step 1: Select Box */}
+              <div className="space-y-1.5">
                 <label
                   htmlFor="harvest-batch"
-                  className="block text-xs font-bold text-[#52655A] mb-1"
+                  className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  Hubungkan ke Batch Boks *
+                  1. Panen dari boks mana?
                 </label>
                 {activeBatches.length === 0 && harvestedBatches.length === 0 ? (
-                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3 text-xs text-[#78350F]">
-                    Belum ada batch budidaya. Silakan mulai batch terlebih dahulu
-                    di tab <strong>Boks</strong> agar panen & pengingat Kasgot
-                    tercatat pada boks terkait.
+                  <div className="rounded-2xl bg-[#FEF4D6] border border-[#F5CF6E] p-3.5 text-sm font-bold text-[#7A4307]">
+                    Belum ada siklus boks. Mulai siklus dulu di menu{" "}
+                    <strong>Boks</strong> ya.
                   </div>
                 ) : (
                   <select
@@ -928,22 +1038,22 @@ export function LogbookPage({
                       setMarkBatchHarvested(isActive);
                     }}
                     required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
+                    className="w-full min-h-[52px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] px-4 text-base font-bold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#D97706]"
                   >
                     {activeBatches.length > 0 && (
-                      <optgroup label="Batch Aktif">
+                      <optgroup label="Boks Sedang Berjalan">
                         {activeBatches.map((b) => (
                           <option key={b.id} value={b.id}>
-                            {b.box.code} ({b.box.name}) — Hari ke-{b.age_days}
+                            {b.box.name} — Hari ke-{b.age_days}
                           </option>
                         ))}
                       </optgroup>
                     )}
                     {harvestedBatches.length > 0 && (
-                      <optgroup label="Batch Sudah Panen (Sangrai Susulan)">
+                      <optgroup label="Boks Sudah Panen">
                         {harvestedBatches.map((b) => (
                           <option key={b.id} value={b.id}>
-                            {b.box.code} ({b.box.name}) — Panen{" "}
+                            {b.box.name} — Panen{" "}
                             {b.harvest_date ? formatDateId(b.harvest_date) : ""}
                           </option>
                         ))}
@@ -953,159 +1063,208 @@ export function LogbookPage({
                 )}
 
                 {selectedBatch?.status === "active" && (
-                  <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-[#1A241E] cursor-pointer select-none">
+                  <label className="mt-2 flex items-center gap-2.5 text-sm font-bold text-[#24402F] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={markBatchHarvested}
                       onChange={(e) => setMarkBatchHarvested(e.target.checked)}
-                      className="w-4 h-4 rounded accent-[#1F6E43]"
+                      className="w-5 h-5 rounded accent-[#1F8449]"
                     />
-                    <span>Otomatis tandai batch selesai panen</span>
+                    <span>Langsung kosongkan boks setelah panen</span>
                   </label>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="harvest-date"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Tanggal Panen
-                  </label>
-                  <input
-                    id="harvest-date"
-                    type="date"
-                    value={harvestDate}
-                    onChange={(e) => setHarvestDate(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="harvest-fresh"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Maggot Segar (kg) *
-                  </label>
+              {/* Step 2: Fresh Maggot */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="harvest-fresh"
+                  className="block text-sm font-extrabold text-[#24402F]"
+                >
+                  2. Berat maggot segar (kg)
+                </label>
+                <div className="relative">
                   <input
                     id="harvest-fresh"
                     type="number"
+                    inputMode="decimal"
                     step="0.1"
                     min="0"
-                    placeholder="cth. 10.0"
+                    placeholder="0"
                     value={freshKg}
                     onChange={(e) => setFreshKg(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
+                    className="w-full min-h-[54px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] pl-4 pr-14 text-2xl font-extrabold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#D97706]"
                   />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-base font-extrabold text-[#4B6656]">
+                    kg
+                  </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="harvest-roasted"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Masuk Roaster (kg)
-                  </label>
-                  <input
-                    id="harvest-roasted"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    placeholder="cth. 6.0"
-                    value={roastedInputKg}
-                    onChange={(e) => setRoastedInputKg(e.target.value)}
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="harvest-dry"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Hasil Kering (kg)
-                  </label>
-                  <input
-                    id="harvest-dry"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    placeholder="cth. 2.0"
-                    value={dryKg}
-                    onChange={(e) => setDryKg(e.target.value)}
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-              </div>
+              {/* Optional Toggle 1: Roaster */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowRoasterFields((prev) => !prev)}
+                  className={`w-full min-h-[48px] px-4 rounded-2xl border text-sm font-extrabold flex items-center justify-between gap-2 text-left transition cursor-pointer ${
+                    showRoasterFields
+                      ? "bg-[#FEF4D6] border-[#F5CF6E] text-[#854D0E]"
+                      : "bg-[#F8FBF8] border-[#DCEAE0] text-[#2F4D3C]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <Flame className="w-4.5 h-4.5 text-[#D97706] shrink-0" />
+                    <span>Ada sangrai roaster? (opsional)</span>
+                  </span>
+                  {showRoasterFields ? (
+                    <ChevronUp className="w-5 h-5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5 shrink-0" />
+                  )}
+                </button>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="harvest-kasgot"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Berat Kasgot (kg)
-                  </label>
-                  <input
-                    id="harvest-kasgot"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    placeholder="cth. 12.0"
-                    value={kasgotKg}
-                    onChange={(e) => setKasgotKg(e.target.value)}
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="harvest-notes"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Catatan
-                  </label>
-                  <input
-                    id="harvest-notes"
-                    type="text"
-                    placeholder="cth. Sangrai 40 menit"
-                    value={harvestNotes}
-                    onChange={(e) => setHarvestNotes(e.target.value)}
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-              </div>
+                {showRoasterFields && (
+                  <div className="rounded-2xl bg-[#FFFDF5] border border-[#F6D67B] p-3.5 space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="harvest-roasted"
+                          className="block text-sm font-bold text-[#6E3C06]"
+                        >
+                          Masuk roaster (kg)
+                        </label>
+                        <input
+                          id="harvest-roasted"
+                          type="number"
+                          inputMode="decimal"
+                          step="0.1"
+                          min="0"
+                          placeholder="0"
+                          value={roastedInputKg}
+                          onChange={(e) => setRoastedInputKg(e.target.value)}
+                          className="w-full min-h-[48px] rounded-xl border border-[#F2C96B] bg-[#FFFFFF] px-3.5 text-lg font-extrabold text-[#123321]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="harvest-dry"
+                          className="block text-sm font-bold text-[#6E3C06]"
+                        >
+                          Hasil kering (kg)
+                        </label>
+                        <input
+                          id="harvest-dry"
+                          type="number"
+                          inputMode="decimal"
+                          step="0.1"
+                          min="0"
+                          placeholder="0"
+                          value={dryKg}
+                          onChange={(e) => setDryKg(e.target.value)}
+                          className="w-full min-h-[48px] rounded-xl border border-[#F2C96B] bg-[#FFFFFF] px-3.5 text-lg font-extrabold text-[#123321]"
+                        />
+                      </div>
+                    </div>
 
-              {/* Real-time Preview Box */}
-              {(harvestPreview.shrinkagePct !== null ||
-                harvestPreview.kasgotReadyDate !== null) && (
-                <div className="rounded-xl bg-[#EAF3EE] border border-[#BFE0CD] p-3 space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-[#1F6E43]">
-                    Preview Kalkulasi Otomatis
-                  </p>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#1A241E]">
                     {harvestPreview.shrinkagePct !== null && (
-                      <span>
-                        Rasio Susut Pengeringan:{" "}
-                        <strong className="text-[#1F6E43]">
+                      <p className="text-sm font-bold text-[#8A4B08]">
+                        Susut sangrai:{" "}
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7]">
                           {formatDecimal(harvestPreview.shrinkagePct)}%
-                        </strong>
-                      </span>
-                    )}
-                    {harvestPreview.kasgotReadyDate && (
-                      <span>
-                        Estimasi Kasgot Siap (+10 hari):{" "}
-                        <strong className="text-[#1F6E43]">
-                          {formatDateId(harvestPreview.kasgotReadyDate)}
-                        </strong>
-                      </span>
+                        </span>
+                      </p>
                     )}
                   </div>
-                </div>
-              )}
+                )}
+
+                {/* Optional Toggle 2: Kasgot, Date, Notes */}
+                <button
+                  type="button"
+                  onClick={() => setShowHarvestExtras((prev) => !prev)}
+                  className={`w-full min-h-[48px] px-4 rounded-2xl border text-sm font-extrabold flex items-center justify-between gap-2 text-left transition cursor-pointer ${
+                    showHarvestExtras
+                      ? "bg-[#E7F6EC] border-[#B6E3C6] text-[#165C33]"
+                      : "bg-[#F8FBF8] border-[#DCEAE0] text-[#2F4D3C]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <Sprout className="w-4.5 h-4.5 text-[#1F8449] shrink-0" />
+                    <span>Ada Kasgot / tanggal? (opsional)</span>
+                  </span>
+                  {showHarvestExtras ? (
+                    <ChevronUp className="w-5 h-5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5 shrink-0" />
+                  )}
+                </button>
+
+                {showHarvestExtras && (
+                  <div className="rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5 space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="harvest-kasgot"
+                          className="block text-sm font-bold text-[#24402F]"
+                        >
+                          Kasgot (kg)
+                        </label>
+                        <input
+                          id="harvest-kasgot"
+                          type="number"
+                          inputMode="decimal"
+                          step="0.1"
+                          min="0"
+                          placeholder="0"
+                          value={kasgotKg}
+                          onChange={(e) => setKasgotKg(e.target.value)}
+                          className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base font-bold text-[#123321]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="harvest-date"
+                          className="block text-sm font-bold text-[#24402F]"
+                        >
+                          Tanggal
+                        </label>
+                        <input
+                          id="harvest-date"
+                          type="date"
+                          value={harvestDate}
+                          onChange={(e) => setHarvestDate(e.target.value)}
+                          required
+                          className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3 text-sm font-bold text-[#123321]"
+                        />
+                      </div>
+                    </div>
+
+                    {harvestPreview.kasgotReadyDate && (
+                      <p className="text-sm font-bold text-[#166534]">
+                        Kasgot siap dipakai:{" "}
+                        {formatDateId(harvestPreview.kasgotReadyDate)}
+                      </p>
+                    )}
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="harvest-notes"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Catatan
+                      </label>
+                      <input
+                        id="harvest-notes"
+                        type="text"
+                        placeholder="Contoh: Sangrai 40 menit"
+                        value={harvestNotes}
+                        onChange={(e) => setHarvestNotes(e.target.value)}
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base text-[#123321]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="submit"
@@ -1113,22 +1272,22 @@ export function LogbookPage({
                   harvestSubmitting ||
                   (activeBatches.length === 0 && harvestedBatches.length === 0)
                 }
-                className="w-full rounded-xl bg-[#1F6E43] hover:bg-[#195936] disabled:opacity-60 text-white font-bold py-3 text-sm transition-colors"
+                className="w-full min-h-[54px] rounded-2xl bg-[#D97706] hover:bg-[#B45309] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-xs transition cursor-pointer"
               >
-                {harvestSubmitting ? "Menyimpan..." : "Simpan Panen & Roaster"}
+                {harvestSubmitting ? "Menyimpan..." : "Simpan Catatan Panen"}
               </button>
             </form>
           </section>
 
           {/* Harvest History */}
           <section className="space-y-2.5">
-            <h3 className="text-sm font-bold text-[#1A241E]">
-              Riwayat Panen & Sangrai
+            <h3 className="text-base font-extrabold text-[#14291E]">
+              Riwayat Panen
             </h3>
 
             {!harvestData || harvestData.items.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Belum ada catatan panen & sangrai roaster.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada catatan panen.
               </div>
             ) : (
               harvestData.items.map((item) => {
@@ -1137,79 +1296,67 @@ export function LogbookPage({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5 flex items-start justify-between gap-3"
+                    className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 flex items-start justify-between gap-3"
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        {item.box_code && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EAF3EE] text-[#1F6E43] border border-[#BFE0CD]">
-                            {item.box_code}
-                            {item.box_name ? ` · ${item.box_name}` : ""}
+                        {item.box_name && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-[#E2F5E8] text-[#186A3B]">
+                            {item.box_name}
                           </span>
                         )}
-                        <span className="text-xs font-semibold text-[#52655A]">
+                        <span className="text-sm font-semibold text-[#4B6656]">
                           {formatDateId(item.harvest_date)}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 flex-wrap text-sm font-extrabold text-[#1A241E]">
+                      <div className="flex items-center gap-1.5 flex-wrap text-base font-extrabold text-[#123321]">
                         <span>{formatDecimal(item.fresh_maggot_kg)} kg segar</span>
                         {item.roasted_input_kg > 0 && (
                           <>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#52655A]" />
-                            <span className="text-[#1F6E43]">
+                            <ArrowRight className="w-4 h-4 text-[#6A8274]" />
+                            <span className="text-[#C26208]">
                               {formatDecimal(item.dry_maggot_kg)} kg kering
                             </span>
                           </>
                         )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
                         {item.shrinkage_pct !== null && (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
+                          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-[#FEF3C7] text-[#92400E]">
                             Susut {formatDecimal(item.shrinkage_pct)}%
                           </span>
                         )}
-                      </div>
-
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[#52655A]">
-                        {item.roasted_input_kg > 0 && (
-                          <span>
-                            Input Roaster: {formatDecimal(item.roasted_input_kg)} kg
-                          </span>
-                        )}
                         {item.kasgot_kg > 0 && (
-                          <span>
-                            Kasgot:{" "}
-                            <strong className="text-[#1A241E]">
-                              {formatDecimal(item.kasgot_kg)} kg
-                            </strong>
-                            {item.kasgot_ready_date
-                              ? ` (siap ${formatDateId(item.kasgot_ready_date)})`
-                              : ""}
+                          <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-[#E6F7F4] text-[#0F766E]">
+                            Kasgot {formatDecimal(item.kasgot_kg)} kg
                           </span>
                         )}
                       </div>
 
                       {item.notes && (
-                        <p className="text-xs text-[#52655A] break-words">
+                        <p className="text-sm text-[#587263] break-words">
                           {item.notes}
                         </p>
                       )}
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-1">
+                    <div className="shrink-0 flex items-center gap-1.5">
                       {isConfirming ? (
                         <>
                           <button
                             type="button"
                             disabled={deletingKey === delKey}
                             onClick={() => void handleDeleteHarvest(item.id)}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#DC2626] text-white text-xs font-bold"
+                            className="min-h-[38px] px-3 rounded-xl bg-[#DC2626] text-white text-[13px] font-bold cursor-pointer"
                           >
                             {deletingKey === delKey ? "..." : "Hapus"}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteKey(null)}
-                            className="px-2 py-1.5 rounded-lg bg-[#F3F4F6] text-[#374151] text-xs font-bold"
+                            className="min-h-[38px] px-3 rounded-xl bg-[#F1F5F3] text-[#4B6656] text-[13px] font-bold cursor-pointer"
                           >
                             Batal
                           </button>
@@ -1219,9 +1366,9 @@ export function LogbookPage({
                           type="button"
                           onClick={() => setConfirmDeleteKey(delKey)}
                           aria-label="Hapus catatan panen"
-                          className="p-2 rounded-xl text-[#52655A] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                          className="w-10 h-10 rounded-xl text-[#6A8274] hover:text-[#DC2626] hover:bg-[#FEE7E5] inline-flex items-center justify-center transition cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4.5 h-4.5" />
                         </button>
                       )}
                     </div>
@@ -1233,257 +1380,274 @@ export function LogbookPage({
         </div>
       )}
 
-      {/* ==================== SUB-TAB 3: UJI KOLAM MITRA ==================== */}
+      {/* ==================== TAB 3: UJI KOLAM IKAN ==================== */}
       {subTab === "pond" && (
         <div className="space-y-4">
-          {/* Comparison Summary */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1A241E] flex items-center gap-2">
-              <Fish className="w-4 h-4 text-[#1F6E43]" />
-              Perbandingan Uji Kolam Mitra
-            </h2>
-
+          {/* Hero Summary Card (Sky Blue) */}
+          <section className="rounded-3xl bg-gradient-to-br from-[#E2F3FE] via-[#EDF7FF] to-[#D4ECFD] border border-[#ABD9FA] p-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#EAF3EE] border border-[#BFE0CD] p-3">
-                <p className="text-xs font-bold text-[#1F6E43]">
-                  Rata-rata Kolam Uji
+              <div className="rounded-2xl bg-[#FFFFFF] p-3.5 shadow-2xs">
+                <p className="text-[13px] font-bold text-[#186A3B]">
+                  Pakan Maggot
                 </p>
-                <p className="text-xl font-extrabold text-[#1F6E43] mt-0.5">
+                <p className="text-2xl font-extrabold text-[#123321] tabular-nums mt-0.5">
                   {pondData?.summary.avg_weight_uji_gram !== null &&
                   pondData?.summary.avg_weight_uji_gram !== undefined
                     ? `${formatDecimal(pondData.summary.avg_weight_uji_gram)} g`
                     : "—"}
                 </p>
-                <p className="text-[11px] text-[#52655A] mt-0.5">
-                  Mortalitas: {pondData?.summary.mortality_uji ?? 0} ekor
-                </p>
               </div>
 
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-xs font-bold text-[#52655A]">
-                  Rata-rata Kolam Kontrol
+              <div className="rounded-2xl bg-[#FFFFFF] p-3.5 shadow-2xs">
+                <p className="text-[13px] font-bold text-[#4B6656]">
+                  Pakan Pelet
                 </p>
-                <p className="text-xl font-extrabold text-[#1A241E] mt-0.5">
+                <p className="text-2xl font-extrabold text-[#123321] tabular-nums mt-0.5">
                   {pondData?.summary.avg_weight_kontrol_gram !== null &&
                   pondData?.summary.avg_weight_kontrol_gram !== undefined
                     ? `${formatDecimal(pondData.summary.avg_weight_kontrol_gram)} g`
                     : "—"}
                 </p>
-                <p className="text-[11px] text-[#52655A] mt-0.5">
-                  Mortalitas: {pondData?.summary.mortality_kontrol ?? 0} ekor
-                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-xs font-semibold text-[#52655A]">
-                  Total Hemat Pelet
-                </p>
-                <p className="text-base font-extrabold text-[#1F6E43] mt-0.5">
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-3.5 py-2.5 text-sm font-bold text-[#075985]">
+              <span>
+                Hemat Pelet:{" "}
+                <strong className="text-[#15693A]">
                   {formatRupiah(pondData?.summary.total_pellet_saved_rp ?? 0)}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-xs font-semibold text-[#52655A] flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5 text-[#1F6E43]" />
-                  <span>Jumlah Mitra</span>
-                </p>
-                <p className="text-base font-extrabold text-[#1A241E] mt-0.5">
-                  {pondData?.summary.partner_count ?? 0} pembudidaya
-                </p>
-              </div>
+                </strong>
+              </span>
+              <span className="shrink-0">
+                {pondData?.summary.partner_count ?? 0} Mitra
+              </span>
             </div>
           </section>
 
-          {/* Pond Trial Form */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4">
-            <h3 className="text-sm font-bold text-[#1A241E] mb-3 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#1F6E43]" />
-              Catat Sampling Uji Kolam
-            </h3>
+          {/* Simple 3-Step Pond Form */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)]">
+            <h2 className="text-lg font-extrabold text-[#14291E] mb-3.5 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center">
+                <Fish className="w-5 h-5" />
+              </span>
+              <span>Catat Cek Ikan Kolam</span>
+            </h2>
 
-            <form onSubmit={handlePondSubmit} className="space-y-3">
-              {/* Pond Type Toggle */}
-              <div>
-                <label className="block text-xs font-bold text-[#52655A] mb-1.5">
-                  Tipe Kolam
-                </label>
-                <div className="grid grid-cols-2 gap-2">
+            <form onSubmit={handlePondSubmit} className="space-y-4">
+              {/* Step 1: Pond Type */}
+              <div className="space-y-1.5">
+                <span className="block text-sm font-extrabold text-[#24402F]">
+                  1. Pakan kolam ini apa?
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setPondType("uji")}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold transition-colors ${
+                    className={`min-h-[52px] px-3 rounded-2xl border text-sm font-extrabold transition cursor-pointer ${
                       pondType === "uji"
-                        ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                        : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC]"
+                        ? "bg-[#1F8449] text-white border-[#1F8449] shadow-xs"
+                        : "bg-[#F6FAF4] text-[#24402F] border-[#DCEAE0]"
                     }`}
                   >
-                    Kolam Uji (Pakan Maggot)
+                    Pakan Maggot
                   </button>
                   <button
                     type="button"
                     onClick={() => setPondType("kontrol")}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold transition-colors ${
+                    className={`min-h-[52px] px-3 rounded-2xl border text-sm font-extrabold transition cursor-pointer ${
                       pondType === "kontrol"
-                        ? "bg-[#374151] text-white border-[#374151]"
-                        : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC]"
+                        ? "bg-[#0284C7] text-white border-[#0284C7] shadow-xs"
+                        : "bg-[#F6FAF4] text-[#24402F] border-[#DCEAE0]"
                     }`}
                   >
-                    Kolam Kontrol (Pelet)
+                    Pakan Pelet
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="pond-date"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Tanggal
-                  </label>
-                  <input
-                    id="pond-date"
-                    type="date"
-                    value={trialDate}
-                    onChange={(e) => setTrialDate(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pond-partner"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Nama Mitra *
-                  </label>
-                  <input
-                    id="pond-partner"
-                    type="text"
-                    placeholder="cth. Pak Ujang"
-                    value={partnerName}
-                    onChange={(e) => setPartnerName(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="pond-sample"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Jumlah Sampel (ekor) *
-                  </label>
-                  <input
-                    id="pond-sample"
-                    type="number"
-                    min="1"
-                    placeholder="cth. 20"
-                    value={sampleFishCount}
-                    onChange={(e) => setSampleFishCount(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pond-weight"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Bobot Rata-rata (gram) *
-                  </label>
-                  <input
-                    id="pond-weight"
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    placeholder="cth. 145.5"
-                    value={avgWeightGram}
-                    onChange={(e) => setAvgWeightGram(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="pond-saved"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Hemat Pelet (Rp)
-                  </label>
-                  <input
-                    id="pond-saved"
-                    type="number"
-                    min="0"
-                    step="1000"
-                    placeholder="cth. 45000"
-                    value={pelletSavedRp}
-                    onChange={(e) => setPelletSavedRp(e.target.value)}
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pond-mortality"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Mortalitas (ekor)
-                  </label>
-                  <input
-                    id="pond-mortality"
-                    type="number"
-                    min="0"
-                    value={mortalityCount}
-                    onChange={(e) => setMortalityCount(e.target.value)}
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-              </div>
-
-              <div>
+              {/* Step 2: Owner Name */}
+              <div className="space-y-1.5">
                 <label
-                  htmlFor="pond-notes"
-                  className="block text-xs font-bold text-[#52655A] mb-1"
+                  htmlFor="pond-partner"
+                  className="block text-sm font-extrabold text-[#24402F]"
                 >
-                  Catatan (opsional)
+                  2. Nama pemilik kolam
                 </label>
                 <input
-                  id="pond-notes"
+                  id="pond-partner"
                   type="text"
-                  placeholder="cth. Ikan lele umur 45 hari, nafsu makan tinggi"
-                  value={trialNotes}
-                  onChange={(e) => setTrialNotes(e.target.value)}
-                  className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
+                  placeholder="Contoh: Pak Ujang"
+                  value={partnerName}
+                  onChange={(e) => setPartnerName(e.target.value)}
+                  required
+                  className="w-full min-h-[50px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] px-4 text-base font-bold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
                 />
+              </div>
+
+              {/* Step 3: Sample & Weight */}
+              <div className="space-y-1.5">
+                <span className="block text-sm font-extrabold text-[#24402F]">
+                  3. Hasil timbang ikan
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="pond-sample"
+                      className="block text-[13px] font-bold text-[#4B6656]"
+                    >
+                      Jumlah (ekor)
+                    </label>
+                    <input
+                      id="pond-sample"
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      placeholder="20"
+                      value={sampleFishCount}
+                      onChange={(e) => setSampleFishCount(e.target.value)}
+                      required
+                      className="w-full min-h-[50px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] px-3.5 text-xl font-extrabold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="pond-weight"
+                      className="block text-[13px] font-bold text-[#4B6656]"
+                    >
+                      Berat/ekor (gram)
+                    </label>
+                    <input
+                      id="pond-weight"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.1"
+                      min="0.1"
+                      placeholder="150"
+                      value={avgWeightGram}
+                      onChange={(e) => setAvgWeightGram(e.target.value)}
+                      required
+                      className="w-full min-h-[50px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] px-3.5 text-xl font-extrabold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional Toggle: Saved Pellet, Mortality, Date, Notes */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowPondExtras((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-left text-sm font-bold text-[#0284C7] hover:underline cursor-pointer"
+                >
+                  {showPondExtras ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {showPondExtras
+                      ? "Sembunyikan detail tambahan"
+                      : "Tambah hemat pelet / catatan (opsional)"}
+                  </span>
+                </button>
+
+                {showPondExtras && (
+                  <div className="mt-3 space-y-3 rounded-2xl bg-[#F4FAFF] border border-[#C7E4FA] p-3.5">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="pond-saved"
+                          className="block text-sm font-bold text-[#075985]"
+                        >
+                          Hemat pelet (Rp)
+                        </label>
+                        <input
+                          id="pond-saved"
+                          type="number"
+                          inputMode="numeric"
+                          min="0"
+                          step="1000"
+                          placeholder="45000"
+                          value={pelletSavedRp}
+                          onChange={(e) => setPelletSavedRp(e.target.value)}
+                          className="w-full min-h-[46px] rounded-xl border border-[#B3DDFC] bg-[#FFFFFF] px-3.5 text-base font-bold text-[#123321]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="pond-mortality"
+                          className="block text-sm font-bold text-[#075985]"
+                        >
+                          Ikan mati (ekor)
+                        </label>
+                        <input
+                          id="pond-mortality"
+                          type="number"
+                          inputMode="numeric"
+                          min="0"
+                          value={mortalityCount}
+                          onChange={(e) => setMortalityCount(e.target.value)}
+                          className="w-full min-h-[46px] rounded-xl border border-[#B3DDFC] bg-[#FFFFFF] px-3.5 text-base font-bold text-[#123321]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="pond-date"
+                        className="block text-sm font-bold text-[#075985]"
+                      >
+                        Tanggal
+                      </label>
+                      <input
+                        id="pond-date"
+                        type="date"
+                        value={trialDate}
+                        onChange={(e) => setTrialDate(e.target.value)}
+                        required
+                        className="w-full min-h-[46px] rounded-xl border border-[#B3DDFC] bg-[#FFFFFF] px-3.5 text-base font-semibold text-[#123321]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="pond-notes"
+                        className="block text-sm font-bold text-[#075985]"
+                      >
+                        Catatan
+                      </label>
+                      <input
+                        id="pond-notes"
+                        type="text"
+                        placeholder="Contoh: Nafsu makan ikan bagus"
+                        value={trialNotes}
+                        onChange={(e) => setTrialNotes(e.target.value)}
+                        className="w-full min-h-[46px] rounded-xl border border-[#B3DDFC] bg-[#FFFFFF] px-3.5 text-base text-[#123321]"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={trialSubmitting}
-                className="w-full rounded-xl bg-[#1F6E43] hover:bg-[#195936] disabled:opacity-60 text-white font-bold py-3 text-sm transition-colors"
+                className="w-full min-h-[54px] rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-xs transition cursor-pointer"
               >
-                {trialSubmitting ? "Menyimpan..." : "Simpan Sampling Kolam"}
+                {trialSubmitting ? "Menyimpan..." : "Simpan Cek Ikan"}
               </button>
             </form>
           </section>
 
           {/* Pond Trial History */}
           <section className="space-y-2.5">
-            <h3 className="text-sm font-bold text-[#1A241E]">
-              Riwayat Uji Kolam Mitra
+            <h3 className="text-base font-extrabold text-[#14291E]">
+              Riwayat Cek Kolam
             </h3>
 
             {!pondData || pondData.items.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Belum ada catatan uji kolam mitra.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada catatan cek kolam.
               </div>
             ) : (
               pondData.items.map((item) => {
@@ -1493,65 +1657,69 @@ export function LogbookPage({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5 flex items-start justify-between gap-3"
+                    className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 flex items-start justify-between gap-3"
                   >
-                    <div className="space-y-1 min-w-0">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                          className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${
                             isUji
-                              ? "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]"
-                              : "bg-[#F3F4F6] text-[#4B5563] border-[#D1D5DB]"
+                              ? "bg-[#E2F5E8] text-[#186A3B]"
+                              : "bg-[#DFF1FE] text-[#075985]"
                           }`}
                         >
-                          {isUji ? "Uji" : "Kontrol"}
+                          {isUji ? "Maggot" : "Pelet"}
                         </span>
-                        <span className="text-sm font-extrabold text-[#1A241E]">
+                        <span className="text-base font-extrabold text-[#123321]">
                           {item.partner_name}
                         </span>
-                        <span className="text-xs text-[#52655A]">
-                          &middot; {formatDateId(item.trial_date)}
+                        <span className="text-sm font-semibold text-[#587263]">
+                          • {formatDateId(item.trial_date)}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[#52655A]">
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm font-semibold text-[#4B6656]">
                         <span>
-                          Bobot:{" "}
-                          <strong className="text-[#1A241E]">
+                          <strong className="text-[#123321]">
                             {formatDecimal(item.avg_weight_gram)} g
                           </strong>
+                          /ekor
                         </span>
-                        <span>Sampel: {item.sample_fish_count} ekor</span>
-                        <span>Mortalitas: {item.mortality_count} ekor</span>
+                        <span>{item.sample_fish_count} ekor</span>
+                        {item.mortality_count > 0 && (
+                          <span className="text-[#C82323]">
+                            Mati: {item.mortality_count}
+                          </span>
+                        )}
                         {item.pellet_saved_rp > 0 && (
-                          <span className="font-bold text-[#1F6E43]">
+                          <span className="font-bold text-[#186A3B]">
                             Hemat {formatRupiah(item.pellet_saved_rp)}
                           </span>
                         )}
                       </div>
 
                       {item.notes && (
-                        <p className="text-xs text-[#52655A] break-words">
+                        <p className="text-sm text-[#587263] break-words">
                           {item.notes}
                         </p>
                       )}
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-1">
+                    <div className="shrink-0 flex items-center gap-1.5">
                       {isConfirming ? (
                         <>
                           <button
                             type="button"
                             disabled={deletingKey === delKey}
                             onClick={() => void handleDeletePond(item.id)}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#DC2626] text-white text-xs font-bold"
+                            className="min-h-[38px] px-3 rounded-xl bg-[#DC2626] text-white text-[13px] font-bold cursor-pointer"
                           >
                             {deletingKey === delKey ? "..." : "Hapus"}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteKey(null)}
-                            className="px-2 py-1.5 rounded-lg bg-[#F3F4F6] text-[#374151] text-xs font-bold"
+                            className="min-h-[38px] px-3 rounded-xl bg-[#F1F5F3] text-[#4B6656] text-[13px] font-bold cursor-pointer"
                           >
                             Batal
                           </button>
@@ -1560,10 +1728,10 @@ export function LogbookPage({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteKey(delKey)}
-                          aria-label="Hapus catatan uji kolam"
-                          className="p-2 rounded-xl text-[#52655A] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                          aria-label="Hapus catatan kolam"
+                          className="w-10 h-10 rounded-xl text-[#6A8274] hover:text-[#DC2626] hover:bg-[#FEE7E5] inline-flex items-center justify-center transition cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4.5 h-4.5" />
                         </button>
                       )}
                     </div>
