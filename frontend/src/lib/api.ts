@@ -1,19 +1,34 @@
 import type {
   BatchCreatePayload,
   BatchResponse,
+  BatchStatus,
   BatchUpdatePayload,
   BoxCreatePayload,
   BoxResponse,
   BoxUpdatePayload,
+  CashListResponse,
+  CashTransactionCreatePayload,
+  CashTransactionResponse,
+  CashTxType,
+  HarvestCreatePayload,
+  HarvestListResponse,
+  HarvestResponse,
   HealthResponse,
   PicketCreatePayload,
   PicketResponse,
   PicketTodayResponse,
   PicketUpdatePayload,
+  PondTrialCreatePayload,
+  PondTrialListResponse,
+  PondTrialResponse,
   ReminderItem,
   SensorHistoryResponse,
   SensorLatestResponse,
   ShiftType,
+  WasteListResponse,
+  WasteLogCreatePayload,
+  WasteLogResponse,
+  WasteSource,
 } from "../types/api";
 
 const RAW_API_BASE_URL =
@@ -195,6 +210,105 @@ export function updatePicket(
 
 export function deletePicket(picketId: number): Promise<void> {
   return fetchJson<void>(`/pickets/${picketId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getBatches(status?: BatchStatus): Promise<BatchResponse[]> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  return fetchJson<BatchResponse[]>(`/batches${query}`);
+}
+
+export function getWasteLogs(options?: {
+  source?: WasteSource | "";
+  limit?: number;
+}): Promise<WasteListResponse> {
+  const params = new URLSearchParams();
+  if (options?.source) {
+    params.set("source", options.source);
+  }
+  if (options?.limit) {
+    params.set("limit", String(options.limit));
+  }
+  const query = params.toString();
+  return fetchJson<WasteListResponse>(`/waste${query ? `?${query}` : ""}`);
+}
+
+export function createWasteLog(
+  payload: WasteLogCreatePayload,
+): Promise<WasteLogResponse> {
+  return fetchJson<WasteLogResponse>("/waste", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteWasteLog(logId: number): Promise<void> {
+  return fetchJson<void>(`/waste/${logId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getHarvests(): Promise<HarvestListResponse> {
+  return fetchJson<HarvestListResponse>("/harvests");
+}
+
+export function createHarvest(
+  payload: HarvestCreatePayload,
+): Promise<HarvestResponse> {
+  return fetchJson<HarvestResponse>("/harvests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteHarvest(harvestId: number): Promise<void> {
+  return fetchJson<void>(`/harvests/${harvestId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getPondTrials(): Promise<PondTrialListResponse> {
+  return fetchJson<PondTrialListResponse>("/pond-trials");
+}
+
+export function createPondTrial(
+  payload: PondTrialCreatePayload,
+): Promise<PondTrialResponse> {
+  return fetchJson<PondTrialResponse>("/pond-trials", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deletePondTrial(trialId: number): Promise<void> {
+  return fetchJson<void>(`/pond-trials/${trialId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getCashTransactions(options?: {
+  txType?: CashTxType | "";
+}): Promise<CashListResponse> {
+  const params = new URLSearchParams();
+  if (options?.txType) {
+    params.set("tx_type", options.txType);
+  }
+  const query = params.toString();
+  return fetchJson<CashListResponse>(`/cash${query ? `?${query}` : ""}`);
+}
+
+export function createCashTransaction(
+  payload: CashTransactionCreatePayload,
+): Promise<CashTransactionResponse> {
+  return fetchJson<CashTransactionResponse>("/cash", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteCashTransaction(txId: number): Promise<void> {
+  return fetchJson<void>(`/cash/${txId}`, {
     method: "DELETE",
   });
 }

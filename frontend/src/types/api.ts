@@ -174,3 +174,155 @@ export interface PicketTodayResponse {
   libur: PicketResponse[];
   total: number;
 }
+
+export type WasteSource = "RUNA" | "MBG" | "LAINNYA";
+
+export interface WasteLogCreatePayload {
+  log_date?: string;
+  source: WasteSource;
+  weight_kg: number;
+  pic_name: string;
+  notes?: string | null;
+}
+
+export interface WasteLogResponse {
+  id: number;
+  log_date: string;
+  source: WasteSource;
+  weight_kg: number;
+  pic_name: string;
+  notes: string | null;
+}
+
+export interface WasteSummary {
+  total_kg: number;
+  by_source: Record<WasteSource, number>;
+  monthly_kg: number;
+  total_count: number;
+}
+
+export interface WasteListResponse {
+  items: WasteLogResponse[];
+  summary: WasteSummary;
+}
+
+export interface HarvestCreatePayload {
+  batch_id: number;
+  harvest_date?: string;
+  fresh_maggot_kg: number;
+  roasted_input_kg?: number;
+  dry_maggot_kg?: number;
+  kasgot_kg?: number;
+  kasgot_ready_date?: string | null;
+  notes?: string | null;
+  mark_batch_harvested?: boolean;
+}
+
+export interface HarvestResponse {
+  id: number;
+  batch_id: number;
+  box_id: number | null;
+  box_code: string | null;
+  box_name: string | null;
+  rack_group: string | null;
+  harvest_date: string;
+  fresh_maggot_kg: number;
+  roasted_input_kg: number;
+  dry_maggot_kg: number;
+  shrinkage_pct: number | null;
+  kasgot_kg: number;
+  kasgot_ready_date: string | null;
+  notes: string | null;
+}
+
+export interface HarvestSummary {
+  total_fresh_kg: number;
+  total_roasted_input_kg: number;
+  total_dry_kg: number;
+  avg_shrinkage_pct: number | null;
+  total_kasgot_kg: number;
+  total_count: number;
+}
+
+export interface HarvestListResponse {
+  items: HarvestResponse[];
+  summary: HarvestSummary;
+}
+
+export type PondType = "uji" | "kontrol";
+
+export interface PondTrialCreatePayload {
+  trial_date?: string;
+  partner_name: string;
+  pond_type: PondType;
+  sample_fish_count: number;
+  avg_weight_gram: number;
+  pellet_saved_rp?: number;
+  mortality_count?: number;
+  notes?: string | null;
+}
+
+export interface PondTrialResponse {
+  id: number;
+  trial_date: string;
+  partner_name: string;
+  pond_type: PondType;
+  sample_fish_count: number;
+  avg_weight_gram: number;
+  pellet_saved_rp: number;
+  mortality_count: number;
+  notes: string | null;
+}
+
+export interface PondTrialSummary {
+  avg_weight_uji_gram: number | null;
+  avg_weight_kontrol_gram: number | null;
+  total_pellet_saved_rp: number;
+  mortality_uji: number;
+  mortality_kontrol: number;
+  partner_count: number;
+  total_count: number;
+}
+
+export interface PondTrialListResponse {
+  items: PondTrialResponse[];
+  summary: PondTrialSummary;
+}
+
+export type CashTxType = "income" | "expense";
+
+export interface CashTransactionCreatePayload {
+  tx_date?: string;
+  tx_type: CashTxType;
+  category: string;
+  amount_rp: number;
+  description?: string | null;
+}
+
+export interface CashTransactionResponse {
+  id: number;
+  tx_date: string;
+  tx_type: CashTxType;
+  category: string;
+  amount_rp: number;
+  kader_share_rp: number;
+  lembaga_share_rp: number;
+  ops_share_rp: number;
+  description: string | null;
+}
+
+export interface CashSummary {
+  total_income_rp: number;
+  total_expense_rp: number;
+  net_balance_rp: number;
+  total_kader_share_rp: number;
+  total_lembaga_share_rp: number;
+  total_ops_share_rp: number;
+  remaining_ops_fund_rp: number;
+  total_count: number;
+}
+
+export interface CashListResponse {
+  items: CashTransactionResponse[];
+  summary: CashSummary;
+}

@@ -9,7 +9,16 @@ import app.models  # noqa: F401 - ensure all 9 SQLAlchemy models are registered 
 from app.config import settings
 from app.database import Base, SessionLocal, engine, get_db
 from app.models.biopond import BiopondBox
-from app.routers import batches_router, boxes_router, iot_router, pickets_router
+from app.routers import (
+    batches_router,
+    boxes_router,
+    cash_router,
+    harvests_router,
+    iot_router,
+    pickets_router,
+    pond_trials_router,
+    waste_router,
+)
 from app.services.seeder import seed_default_boxes
 
 
@@ -57,5 +66,9 @@ api_router.include_router(boxes_router)
 api_router.include_router(batches_router)
 api_router.include_router(iot_router)
 api_router.include_router(pickets_router)
+api_router.include_router(waste_router)
+api_router.include_router(harvests_router)
+api_router.include_router(pond_trials_router)
+api_router.include_router(cash_router)
 
 app.include_router(api_router)
