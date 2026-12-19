@@ -8,7 +8,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Coins,
+  ChevronUp,
   Download,
   FileSpreadsheet,
   Flame,
@@ -18,6 +18,7 @@ import {
   Users,
   Wallet,
   Wrench,
+  X,
 } from "lucide-react";
 
 import {
@@ -53,6 +54,15 @@ interface FinanceK3PageProps {
   onRefreshingChange: (refreshing: boolean) => void;
 }
 
+const STORAGE_LAST_PIC = "mago_last_waste_pic";
+
+const QUICK_AMOUNTS_RP = [
+  { label: "25 rb", value: 25_000 },
+  { label: "50 rb", value: 50_000 },
+  { label: "100 rb", value: 100_000 },
+  { label: "200 rb", value: 200_000 },
+];
+
 const INCOME_CATEGORIES = [
   "Maggot Segar",
   "Maggot Kering",
@@ -72,68 +82,67 @@ const K3_ITEMS = [
   {
     key: "gloves_mask" as const,
     label: "Pakai sarung tangan & masker",
-    detail: "Lindungi tangan dan pernapasan saat memilah sampah organik & media biopond.",
     badge: null,
   },
   {
     key: "handwash" as const,
-    label: "Cuci tangan pakai sabun sebelum & sesudah kerja",
-    detail: "Gunakan air mengalir dan sabun terutama sebelum makan atau menyentuh wajah.",
+    label: "Cuci tangan pakai sabun",
     badge: null,
   },
   {
     key: "box_hygiene" as const,
-    label: "Area biopond & rak bersih serta tidak berbau menyengat",
-    detail: "Pastikan tidak ada genangan lindi, sampah tercecer, atau hama di sekitar rak.",
+    label: "Area boks & rak bersih",
     badge: null,
   },
   {
     key: "gas_hose_safe" as const,
-    label: "Selang & regulator kompor gas roaster aman, tidak ada bau bocor",
-    detail: "Periksa klem selang, karet seal tabung LPG 3 kg, dan pastikan ventilasi terbuka.",
-    badge: "Wajib Sebelum Sangrai",
+    label: "Selang & regulator gas aman",
+    badge: "Wajib Sangrai",
   },
 ];
 
 const SOP_SECTIONS = [
   {
     id: "sop-biopond",
-    title: "1. SOP Harian Biopond & Penanganan Suhu/Kelembapan",
+    title: "1. Jaga Suhu & Kelembapan Kandang",
+    dotColor: "bg-[#1F8449]",
     points: [
-      "Target mikroklimat kandang: Suhu 27–30°C dan Kelembapan 60–70% (pantau sensor DHT22 setiap pagi & sore).",
-      "Jika suhu > 30°C: buka penutup jaring/ventilasi kandang dan aduk tipis lapisan atas media agar panas tidak terperangkap.",
-      "Jika kelembapan < 60%: semprot air bersih tipis menggunakan sprayer atau tambah pakan sayur/buah berair.",
-      "Jika kelembapan > 75%: taburkan dedak/serbuk kering dan kurangi sampah organik berkuah agar larva tidak kabur (migrasi).",
+      "Kondisi nyaman: Suhu 27–30°C dan Kelembapan 60–70%.",
+      "Terlalu panas (>30°C): buka jaring/ventilasi dan aduk tipis media.",
+      "Terlalu kering (<60%): semprot air tipis atau tambah sayur berair.",
+      "Terlalu basah (>75%): tabur dedak kering dan kurangi sampah berkuah.",
     ],
   },
   {
     id: "sop-panen",
-    title: "2. SOP Panen (Hari 18–21) & Penyisihan 10% Prepupa",
+    title: "2. Panen (Hari 18–21) & Sisihkan 10%",
+    dotColor: "bg-[#D97706]",
     points: [
-      "Panen maggot pada umur 18–21 hari saat bobot & protein puncak, sebelum berubah menjadi pupa hitam keras.",
-      "Wajib sisihkan minimal 10% prepupa sehat ke kandang kawin (breeding) agar siklus telur BSF terus berlanjut mandiri.",
-      "Pisahkan maggot segar dari residu media menggunakan ayakan, lalu timbang dan catat hasilnya di menu Logbook -> Panen & Roaster.",
-      "Residu media (Kasgot) dibalik/diaerasi rutin selama 7–14 hari hingga kering gembur dan tidak berbau sebelum dikemas sebagai pupuk.",
+      "Panen saat maggot umur 18–21 hari sebelum berubah hitam keras.",
+      "Sisihkan 10% prepupa sehat ke kandang kawin agar telur terus ada.",
+      "Ayak maggot segar, timbang, lalu catat di menu Logbook → Panen.",
+      "Balik sisa Kasgot 7–14 hari sampai kering gembur sebelum dikemas.",
     ],
   },
   {
     id: "sop-roaster",
-    title: "3. SOP Keamanan Pengeringan Maggot dengan Roaster & Kompor Gas",
+    title: "3. Aman Pakai Roaster & Kompor Gas",
+    dotColor: "bg-[#DC2626]",
     points: [
-      "Wajib isi Checklist K3 dan pastikan poin selang & regulator gas aman sebelum menyalakan api kompor roaster.",
-      "Pastikan tabung LPG 3 kg diletakkan di area berventilasi baik, jauh dari percikan api dan bahan mudah terbakar.",
-      "Gunakan api kecil–sedang dan aduk/putar drum roaster secara berkala agar maggot matang merata tanpa gosong.",
-      "Setelah selesai sangrai, matikan kompor, lepaskan/tutup regulator LPG jika tidak dipakai, dan tunggu drum dingin sebelum dibersihkan.",
+      "Cek selang, klem, dan regulator LPG 3 kg dulu sebelum menyalakan api.",
+      "Taruh tabung gas di tempat terbuka yang lancar udaranya.",
+      "Pakai api kecil–sedang dan putar drum agar maggot matang merata.",
+      "Setelah selesai, tutup regulator gas dan tunggu dingin sebelum dicuci.",
     ],
   },
 ];
 
 const SECONDARY_EXPORTS: { dataset: ReportDataset; label: string }[] = [
-  { dataset: "waste", label: "Sampah Masuk" },
-  { dataset: "harvests", label: "Panen & Roaster" },
+  { dataset: "waste", label: "Sampah" },
+  { dataset: "harvests", label: "Panen" },
   { dataset: "pond_trials", label: "Uji Kolam" },
-  { dataset: "cash", label: "Buku Kas 60:20:20" },
-  { dataset: "sensor", label: "Riwayat DHT22" },
+  { dataset: "cash", label: "Buku Kas" },
+  { dataset: "sensor", label: "Data Suhu" },
   { dataset: "k3", label: "Log K3" },
 ];
 
@@ -142,6 +151,24 @@ function computeSplitPreview(amountRp: number) {
   const lembaga = Math.round(amountRp * 0.2);
   const ops = amountRp - kader - lembaga;
   return { kader, lembaga, ops };
+}
+
+function readStoredPic(): string {
+  try {
+    return window.localStorage.getItem(STORAGE_LAST_PIC) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeStoredPic(value: string): void {
+  try {
+    if (value.trim()) {
+      window.localStorage.setItem(STORAGE_LAST_PIC, value.trim());
+    }
+  } catch {
+    // Ignore restricted storage
+  }
 }
 
 export function FinanceK3Page({
@@ -165,12 +192,13 @@ export function FinanceK3Page({
   const [txFilter, setTxFilter] = useState<CashTxType | "">("");
   const [cashData, setCashData] = useState<CashListResponse | null>(null);
 
-  // Form states
+  // Cash form states
   const [txType, setTxType] = useState<CashTxType>("income");
   const [txDate, setTxDate] = useState(getTodayWibIso);
   const [category, setCategory] = useState(INCOME_CATEGORIES[0]);
   const [amountInput, setAmountInput] = useState("");
   const [description, setDescription] = useState("");
+  const [showCashExtras, setShowCashExtras] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Delete confirmation (Cash)
@@ -188,14 +216,15 @@ export function FinanceK3Page({
   const [reportSummary, setReportSummary] =
     useState<ReportSummaryResponse | null>(null);
 
-  // K3 Form states
+  // K3 form states
   const [checkDate, setCheckDate] = useState(getTodayWibIso);
-  const [picName, setPicName] = useState("");
+  const [picName, setPicName] = useState(readStoredPic);
   const [glovesMask, setGlovesMask] = useState(false);
   const [handwash, setHandwash] = useState(false);
   const [boxHygiene, setBoxHygiene] = useState(false);
   const [gasHoseSafe, setGasHoseSafe] = useState(false);
   const [k3Notes, setK3Notes] = useState("");
+  const [showK3Extras, setShowK3Extras] = useState(false);
   const [k3Submitting, setK3Submitting] = useState(false);
 
   // K3 Delete confirmation
@@ -204,8 +233,9 @@ export function FinanceK3Page({
   );
   const [deletingK3Id, setDeletingK3Id] = useState<number | null>(null);
 
-  // SOP Accordion state
-  const [openSopId, setOpenSopId] = useState<string | null>(SOP_SECTIONS[0].id);
+  // SOP & Export collapsibles (collapsed by default to reduce clutter)
+  const [openSopId, setOpenSopId] = useState<string | null>(null);
+  const [showTableExports, setShowTableExports] = useState(false);
 
   // CSV export loading & feedback
   const [exportingDataset, setExportingDataset] =
@@ -214,6 +244,18 @@ export function FinanceK3Page({
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!feedback || feedback.type !== "success") return;
+    const timer = window.setTimeout(() => setFeedback(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  useEffect(() => {
+    if (!k3Feedback || k3Feedback.type !== "success") return;
+    const timer = window.setTimeout(() => setK3Feedback(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [k3Feedback]);
 
   const loadCash = useCallback(
     async (filter: CashTxType | "" = txFilter) => {
@@ -250,7 +292,7 @@ export function FinanceK3Page({
       setK3Error(
         err instanceof ApiError
           ? err.message
-          : "Gagal memuat data K3 dan ringkasan laporan.",
+          : "Gagal memuat data K3 dan laporan.",
       );
     } finally {
       setK3Loading(false);
@@ -281,7 +323,10 @@ export function FinanceK3Page({
   }, [amountInput]);
 
   const splitPreview = useMemo(
-    () => (txType === "income" && parsedAmount > 0 ? computeSplitPreview(parsedAmount) : null),
+    () =>
+      txType === "income" && parsedAmount > 0
+        ? computeSplitPreview(parsedAmount)
+        : null,
     [txType, parsedAmount],
   );
 
@@ -292,7 +337,7 @@ export function FinanceK3Page({
     if (parsedAmount <= 0) {
       setFeedback({
         type: "error",
-        text: "Nominal transaksi harus lebih dari Rp 0.",
+        text: "Isi nominal uang lebih dari Rp 0 ya.",
       });
       return;
     }
@@ -300,7 +345,7 @@ export function FinanceK3Page({
     if (!category.trim()) {
       setFeedback({
         type: "error",
-        text: "Pilih kategori transaksi terlebih dahulu.",
+        text: "Pilih kategori dulu ya.",
       });
       return;
     }
@@ -316,12 +361,13 @@ export function FinanceK3Page({
       });
       setAmountInput("");
       setDescription("");
+      setShowCashExtras(false);
       setFeedback({
         type: "success",
         text:
           txType === "income"
-            ? `Pemasukan ${formatRupiah(parsedAmount)} berhasil dicatat & dibagi 60:20:20.`
-            : `Pengeluaran operasional ${formatRupiah(parsedAmount)} berhasil dicatat.`,
+            ? `Pemasukan ${formatRupiah(parsedAmount)} tersimpan & otomatis dibagi 60:20:20!`
+            : `Pengeluaran ${formatRupiah(parsedAmount)} tersimpan.`,
       });
       await loadCash(txFilter);
     } catch (err) {
@@ -343,7 +389,7 @@ export function FinanceK3Page({
     try {
       await deleteCashTransaction(id);
       setConfirmDeleteId(null);
-      setFeedback({ type: "success", text: "Transaksi kas berhasil dihapus." });
+      setFeedback({ type: "success", text: "Catatan kas dihapus." });
       await loadCash(txFilter);
     } catch (err) {
       setFeedback({
@@ -351,7 +397,7 @@ export function FinanceK3Page({
         text:
           err instanceof ApiError
             ? err.message
-            : "Gagal menghapus transaksi kas.",
+            : "Gagal menghapus catatan kas.",
       });
     } finally {
       setDeletingId(null);
@@ -399,7 +445,7 @@ export function FinanceK3Page({
     if (!picName.trim()) {
       setK3Feedback({
         type: "error",
-        text: "Masukkan nama PIC yang melakukan pengecekan K3.",
+        text: "Isi nama petugas yang mengecek dulu ya.",
       });
       return;
     }
@@ -415,16 +461,18 @@ export function FinanceK3Page({
         gas_hose_safe: gasHoseSafe,
         notes: k3Notes.trim() || null,
       });
+      writeStoredPic(picName);
       setGlovesMask(false);
       setHandwash(false);
       setBoxHygiene(false);
       setGasHoseSafe(false);
       setK3Notes("");
+      setShowK3Extras(false);
       setK3Feedback({
         type: "success",
         text: saved.all_safe
-          ? "Checklist K3 tersimpan — seluruh 4 poin dinyatakan aman."
-          : "Checklist K3 tersimpan. Perhatikan poin yang belum tercentang sebelum bekerja.",
+          ? "Cek K3 tersimpan — semua aman!"
+          : "Cek K3 tersimpan. Pastikan poin yang belum dicek segera dirapikan.",
       });
       await loadK3AndReports();
     } catch (err) {
@@ -433,7 +481,7 @@ export function FinanceK3Page({
         text:
           err instanceof ApiError
             ? err.message
-            : "Gagal menyimpan checklist K3.",
+            : "Gagal menyimpan cek K3.",
       });
     } finally {
       setK3Submitting(false);
@@ -446,10 +494,7 @@ export function FinanceK3Page({
     try {
       await deleteK3Log(id);
       setConfirmDeleteK3Id(null);
-      setK3Feedback({
-        type: "success",
-        text: "Entri checklist K3 berhasil dihapus.",
-      });
+      setK3Feedback({ type: "success", text: "Catatan K3 dihapus." });
       await loadK3AndReports();
     } catch (err) {
       setK3Feedback({
@@ -457,7 +502,7 @@ export function FinanceK3Page({
         text:
           err instanceof ApiError
             ? err.message
-            : "Gagal menghapus entri checklist K3.",
+            : "Gagal menghapus catatan K3.",
       });
     } finally {
       setDeletingK3Id(null);
@@ -471,7 +516,7 @@ export function FinanceK3Page({
       const filename = await downloadReportCsv(dataset);
       setExportFeedback({
         type: "success",
-        text: `Berhasil mengunduh ${filename}.`,
+        text: `File ${filename} berhasil diunduh!`,
       });
     } catch (err) {
       setExportFeedback({
@@ -479,7 +524,7 @@ export function FinanceK3Page({
         text:
           err instanceof ApiError
             ? err.message
-            : "Gagal mengunduh file CSV.",
+            : "Gagal mengunduh file Excel/CSV.",
       });
     } finally {
       setExportingDataset(null);
@@ -496,53 +541,45 @@ export function FinanceK3Page({
   const summary = cashData?.summary;
   const remainingOps = summary?.remaining_ops_fund_rp ?? 0;
   const isOpsNegative = remainingOps < 0;
-  const isOpsLow =
-    !isOpsNegative &&
-    (summary?.total_ops_share_rp ?? 0) > 0 &&
-    remainingOps <= (summary?.total_ops_share_rp ?? 0) * 0.2;
-
-  const opsCardClass = isOpsNegative
-    ? "bg-[#FEF2F2] border-[#FECACA]"
-    : isOpsLow
-      ? "bg-[#FFFBEB] border-[#FDE68A]"
-      : "bg-[#EAF3EE] border-[#BFE0CD]";
-
-  const opsRemainingTextClass = isOpsNegative
-    ? "text-[#DC2626]"
-    : isOpsLow
-      ? "text-[#D97706]"
-      : "text-[#1F6E43]";
 
   const categories =
     txType === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   return (
-    <div className="space-y-4 pb-6">
-      {/* Sub-Tab Switcher */}
-      <div className="rounded-2xl bg-[#EAF3EE] p-1.5 grid grid-cols-2 gap-1.5 border border-[#D6E4DC]">
+    <div className="space-y-4 pb-4">
+      {/* Sub-Tab Switcher (Clean & Colorful) */}
+      <div
+        role="tablist"
+        aria-label="Pilih menu kas atau K3"
+        className="rounded-2xl bg-[#E7F4EB] p-1.5 grid grid-cols-2 gap-1.5 border border-[#C6E4D0]"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={subTab === "cash"}
           onClick={() => setSubTab("cash")}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+          className={`min-h-[46px] px-3 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
             subTab === "cash"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1A241E] hover:bg-white/70"
+              ? "bg-[#1F8449] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-white/70"
           }`}
         >
-          <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <Wallet className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
           <span>Kas 60:20:20</span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={subTab === "k3"}
           onClick={() => setSubTab("k3")}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+          className={`min-h-[46px] px-3 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
             subTab === "k3"
-              ? "bg-[#1F6E43] text-white shadow-xs"
-              : "text-[#1A241E] hover:bg-white/70"
+              ? "bg-[#0F766E] text-white shadow-xs"
+              : "text-[#1E6B3D] hover:bg-white/70"
           }`}
         >
-          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>K3 & Ekspor Laporan</span>
+          <ShieldCheck className="w-4.5 h-4.5 shrink-0" aria-hidden="true" />
+          <span>K3 &amp; Laporan</span>
         </button>
       </div>
 
@@ -550,148 +587,173 @@ export function FinanceK3Page({
       {subTab === "cash" && (
         <div className="space-y-4">
           {errorMessage && (
-            <div className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 flex items-start gap-3 text-sm text-[#991B1B]">
-              <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626] mt-0.5" />
-              <div>
-                <p className="font-bold">Gagal memuat data kas</p>
-                <p className="mt-0.5">{errorMessage}</p>
-              </div>
+            <div
+              role="alert"
+              className="rounded-3xl bg-[#FEE7E5] border border-[#F7B2AC] p-4 flex items-center gap-3 text-sm font-bold text-[#8F1D1D]"
+            >
+              <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626]" />
+              <span>{errorMessage}</span>
             </div>
           )}
 
           {feedback && (
             <div
-              className={`rounded-2xl p-3.5 flex items-center gap-2.5 text-sm font-semibold border ${
+              role="status"
+              className={`rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 text-sm font-bold border shadow-xs ${
                 feedback.type === "success"
-                  ? "bg-[#EAF3EE] border-[#BFE0CD] text-[#1F6E43]"
-                  : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                  ? "bg-[#1F8449] border-[#196E3C] text-white"
+                  : "bg-[#FEE7E5] border-[#F7B2AC] text-[#B91C1C]"
               }`}
             >
-              {feedback.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-              )}
-              <span>{feedback.text}</span>
+              <div className="flex items-center gap-2">
+                {feedback.type === "success" ? (
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-5 h-5 shrink-0" />
+                )}
+                <span>{feedback.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Tutup"
+                className="p-1 rounded-lg hover:bg-black/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           )}
 
-          {/* Ringkasan Bagi Hasil */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1A241E] flex items-center gap-2">
-                <Coins className="w-4 h-4 text-[#1F6E43]" />
-                Ringkasan Kas & Bagi Hasil
-              </h2>
-              <span className="text-xs font-semibold text-[#52655A]">
-                Saldo: {formatRupiah(summary?.net_balance_rp ?? 0)}
+          {/* Hero Ringkasan Kas & Bagi Hasil */}
+          <section className="rounded-3xl bg-gradient-to-br from-[#E5F5E9] via-[#ECF8EE] to-[#DCF0E2] border border-[#C2E4CD] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-base font-extrabold text-[#123321]">
+                Saldo Kas
+              </span>
+              <span className="px-3 py-1 rounded-full bg-[#FFFFFF] text-base font-extrabold text-[#15693A] tabular-nums shadow-2xs">
+                {formatRupiah(summary?.net_balance_rp ?? 0)}
               </span>
             </div>
 
-            {/* Total Income & Expense */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#EAF3EE] border border-[#C6DFD1] p-3">
-                <p className="text-xs font-bold text-[#1F6E43] flex items-center gap-1">
-                  <ArrowDownLeft className="w-3.5 h-3.5" />
-                  <span>Total Pemasukan</span>
+            {/* Masuk & Keluar */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-[#FFFFFF] p-3.5 shadow-2xs">
+                <p className="text-[13px] font-bold text-[#186A3B] flex items-center gap-1">
+                  <ArrowDownLeft className="w-4 h-4 shrink-0" />
+                  <span>Uang Masuk</span>
                 </p>
-                <p className="text-lg font-extrabold text-[#1F6E43] mt-1">
+                <p className="text-lg sm:text-xl font-extrabold text-[#123321] tabular-nums mt-1 truncate">
                   {formatRupiah(summary?.total_income_rp ?? 0)}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] p-3">
-                <p className="text-xs font-bold text-[#DC2626] flex items-center gap-1">
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                  <span>Pengeluaran Ops</span>
+              <div className="rounded-2xl bg-[#FFFFFF] p-3.5 shadow-2xs">
+                <p className="text-[13px] font-bold text-[#C82323] flex items-center gap-1">
+                  <ArrowUpRight className="w-4 h-4 shrink-0" />
+                  <span>Uang Keluar</span>
                 </p>
-                <p className="text-lg font-extrabold text-[#DC2626] mt-1">
+                <p className="text-lg sm:text-xl font-extrabold text-[#C82323] tabular-nums mt-1 truncate">
                   {formatRupiah(summary?.total_expense_rp ?? 0)}
                 </p>
               </div>
             </div>
 
-            {/* 3 Kartu Alokasi Otomatis 60:20:20 */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-xs font-bold text-[#52655A] flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-[#1F6E43]" />
-                  <span>Upah Kader (60%)</span>
+            {/* 3 Pos Bagi Hasil 60:20:20 (Warna-Warni) */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-[#FFFFFF] border border-[#C5E4CF] p-2.5">
+                <p className="text-[13px] font-bold text-[#186A3B] flex items-center gap-1">
+                  <Users className="w-3.5 h-3.5 shrink-0" />
+                  <span>Kader</span>
                 </p>
-                <p className="text-base font-extrabold text-[#1A241E] mt-1">
+                <p className="text-sm sm:text-base font-extrabold text-[#123321] tabular-nums mt-0.5 truncate">
                   {formatRupiah(summary?.total_kader_share_rp ?? 0)}
                 </p>
+                <p className="text-[12px] font-bold text-[#4F745E]">60%</p>
               </div>
 
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-xs font-bold text-[#52655A] flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-[#2E8B57]" />
-                  <span>Kas Lembaga (20%)</span>
+              <div className="rounded-2xl bg-[#E8F6FF] border border-[#B5DFFC] p-2.5">
+                <p className="text-[13px] font-bold text-[#075985] flex items-center gap-1">
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Lembaga</span>
                 </p>
-                <p className="text-base font-extrabold text-[#1A241E] mt-1">
+                <p className="text-sm sm:text-base font-extrabold text-[#0C3B5E] tabular-nums mt-0.5 truncate">
                   {formatRupiah(summary?.total_lembaga_share_rp ?? 0)}
                 </p>
+                <p className="text-[12px] font-bold text-[#2F759E]">20%</p>
               </div>
 
-              <div className={`rounded-xl border p-3 ${opsCardClass}`}>
-                <p className="text-xs font-bold text-[#1A241E] flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5 text-[#1F6E43]" />
-                  <span>Dana Operasional (20%)</span>
+              <div
+                className={`rounded-2xl border p-2.5 ${
+                  isOpsNegative
+                    ? "bg-[#FEE7E5] border-[#F7B2AC]"
+                    : "bg-[#FEF4D6] border-[#F5CF6E]"
+                }`}
+              >
+                <p
+                  className={`text-[13px] font-bold flex items-center gap-1 ${
+                    isOpsNegative ? "text-[#B91C1C]" : "text-[#854D0E]"
+                  }`}
+                >
+                  <Wrench className="w-3.5 h-3.5 shrink-0" />
+                  <span>Sisa Ops</span>
                 </p>
-                <p className="text-xs font-semibold text-[#52655A] mt-0.5">
-                  Alokasi: {formatRupiah(summary?.total_ops_share_rp ?? 0)}
+                <p
+                  className={`text-sm sm:text-base font-extrabold tabular-nums mt-0.5 truncate ${
+                    isOpsNegative ? "text-[#B91C1C]" : "text-[#6D3B05]"
+                  }`}
+                >
+                  {formatRupiah(remainingOps)}
                 </p>
-                <p className={`text-base font-extrabold mt-0.5 ${opsRemainingTextClass}`}>
-                  Sisa: {formatRupiah(remainingOps)}
+                <p
+                  className={`text-[12px] font-bold ${
+                    isOpsNegative ? "text-[#DC2626]" : "text-[#9A6315]"
+                  }`}
+                >
+                  {isOpsNegative ? "Minus!" : "20%"}
                 </p>
-                {isOpsNegative && (
-                  <p className="text-[11px] font-bold text-[#DC2626] mt-0.5">
-                    Defisit! Pengeluaran melebihi pos 20% operasional.
-                  </p>
-                )}
               </div>
             </div>
           </section>
 
-          {/* Form Catat Transaksi */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3.5">
-            <h3 className="text-sm font-bold text-[#1A241E]">
-              Catat Transaksi Kas
-            </h3>
+          {/* Simple 3-Step Cash Form */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-4">
+            <h2 className="text-lg font-extrabold text-[#14291E]">
+              Catat Uang Kas
+            </h2>
 
-            {/* Toggle besar Pemasukan vs Pengeluaran */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* Step 1: Income vs Expense */}
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleSwitchTxType("income")}
-                className={`py-3 px-3 rounded-xl border text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-[52px] px-3 rounded-2xl border text-sm font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   txType === "income"
-                    ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                    : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC]"
+                    ? "bg-[#1F8449] text-white border-[#1F8449] shadow-xs"
+                    : "bg-[#F6FAF4] text-[#24402F] border-[#DCEAE0]"
                 }`}
               >
-                <ArrowDownLeft className="w-4 h-4" />
-                <span>Pemasukan (Penjualan)</span>
+                <ArrowDownLeft className="w-4.5 h-4.5 shrink-0" />
+                <span>Uang Masuk</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSwitchTxType("expense")}
-                className={`py-3 px-3 rounded-xl border text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-[52px] px-3 rounded-2xl border text-sm font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   txType === "expense"
-                    ? "bg-[#DC2626] text-white border-[#DC2626]"
-                    : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC]"
+                    ? "bg-[#DC2626] text-white border-[#DC2626] shadow-xs"
+                    : "bg-[#F6FAF4] text-[#24402F] border-[#DCEAE0]"
                 }`}
               >
-                <ArrowUpRight className="w-4 h-4" />
-                <span>Pengeluaran Operasional</span>
+                <ArrowUpRight className="w-4.5 h-4.5 shrink-0" />
+                <span>Uang Keluar</span>
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3">
-              {/* Quick Category Chips */}
-              <div>
-                <label className="block text-xs font-bold text-[#52655A] mb-1.5">
-                  Kategori
-                </label>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Step 2: Category Chips */}
+              <div className="space-y-1.5">
+                <span className="block text-sm font-extrabold text-[#24402F]">
+                  1. Untuk apa?
+                </span>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => {
                     const active = category === cat;
@@ -700,12 +762,12 @@ export function FinanceK3Page({
                         key={cat}
                         type="button"
                         onClick={() => setCategory(cat)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                        className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border transition cursor-pointer ${
                           active
                             ? txType === "income"
-                              ? "bg-[#1F6E43] text-white border-[#1F6E43]"
+                              ? "bg-[#1F8449] text-white border-[#1F8449]"
                               : "bg-[#DC2626] text-white border-[#DC2626]"
-                            : "bg-[#F8FAF9] text-[#1A241E] border-[#D6E4DC] hover:bg-[#EAF3EE]"
+                            : "bg-[#F6FAF4] text-[#24402F] border-[#DCEAE0] hover:bg-[#EAF6EE]"
                         }`}
                       >
                         {cat}
@@ -715,93 +777,77 @@ export function FinanceK3Page({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="cash-date"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Tanggal
-                  </label>
-                  <input
-                    id="cash-date"
-                    type="date"
-                    value={txDate}
-                    onChange={(e) => setTxDate(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="cash-amount"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Nominal (Rp) *
-                  </label>
+              {/* Step 3: Amount + Quick Preset Chips */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="cash-amount"
+                  className="block text-sm font-extrabold text-[#24402F]"
+                >
+                  2. Jumlah uang (Rp)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-[#4B6656]">
+                    Rp
+                  </span>
                   <input
                     id="cash-amount"
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     step="1000"
-                    placeholder="cth. 150000"
+                    placeholder="0"
                     value={amountInput}
                     onChange={(e) => setAmountInput(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
+                    className="w-full min-h-[54px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] pl-12 pr-4 text-2xl font-extrabold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
                   />
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {QUICK_AMOUNTS_RP.map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() => setAmountInput(String(preset.value))}
+                      className={`min-h-[38px] rounded-xl text-[13px] font-extrabold border transition cursor-pointer ${
+                        amountInput === String(preset.value)
+                          ? "bg-[#E2F5E8] text-[#15693A] border-[#76C693]"
+                          : "bg-[#F8FBF8] text-[#3B5948] border-[#DCEAE0] hover:bg-[#EDF7F0]"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="cash-desc"
-                  className="block text-xs font-bold text-[#52655A] mb-1"
-                >
-                  Deskripsi / Keterangan
-                </label>
-                <input
-                  id="cash-desc"
-                  type="text"
-                  placeholder={
-                    txType === "income"
-                      ? "cth. Penjualan 3 kg maggot kering ke Pak Ujang"
-                      : "cth. Isi ulang gas LPG 3 kg untuk roaster"
-                  }
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                />
-              </div>
-
-              {/* Real-time 60:20:20 Profit-Sharing Preview */}
+              {/* Live 60:20:20 Split Preview */}
               {splitPreview && (
-                <div className="rounded-xl bg-[#EAF3EE] border border-[#BFE0CD] p-3 space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-[#1F6E43]">
-                    Preview Bagi Hasil Otomatis 60 : 20 : 20
+                <div className="rounded-2xl bg-[#ECF8F0] border border-[#BBE5C8] p-3.5 space-y-2">
+                  <p className="text-[13px] font-extrabold text-[#165C33]">
+                    Otomatis dibagi 60 : 20 : 20
                   </p>
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-lg bg-white border border-[#C6DFD1] p-2">
-                      <p className="text-[10px] font-bold text-[#52655A]">
-                        Kader (60%)
+                    <div className="rounded-xl bg-white p-2 flex flex-col justify-between">
+                      <p className="text-[12px] font-bold text-[#4B6656] whitespace-nowrap">
+                        Kader 60%
                       </p>
-                      <p className="text-xs font-extrabold text-[#1F6E43] mt-0.5">
+                      <p className="text-[13px] font-extrabold text-[#15693A] mt-1 truncate">
                         {formatRupiah(splitPreview.kader)}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#C6DFD1] p-2">
-                      <p className="text-[10px] font-bold text-[#52655A]">
-                        Lembaga (20%)
+                    <div className="rounded-xl bg-white p-2 flex flex-col justify-between">
+                      <p className="text-[12px] font-bold text-[#4B6656] whitespace-nowrap">
+                        Lembaga 20%
                       </p>
-                      <p className="text-xs font-extrabold text-[#1A241E] mt-0.5">
+                      <p className="text-[13px] font-extrabold text-[#075985] mt-1 truncate">
                         {formatRupiah(splitPreview.lembaga)}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#C6DFD1] p-2">
-                      <p className="text-[10px] font-bold text-[#52655A]">
-                        Ops (20%)
+                    <div className="rounded-xl bg-white p-2 flex flex-col justify-between">
+                      <p className="text-[12px] font-bold text-[#4B6656] whitespace-nowrap">
+                        Ops 20%
                       </p>
-                      <p className="text-xs font-extrabold text-[#2E8B57] mt-0.5">
+                      <p className="text-[13px] font-extrabold text-[#92400E] mt-1 truncate">
                         {formatRupiah(splitPreview.ops)}
                       </p>
                     </div>
@@ -809,46 +855,107 @@ export function FinanceK3Page({
                 </div>
               )}
 
+              {/* Optional Toggle: Date & Notes */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowCashExtras((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-left text-sm font-bold text-[#1E7E45] hover:underline cursor-pointer"
+                >
+                  {showCashExtras ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {showCashExtras
+                      ? "Sembunyikan tanggal & keterangan"
+                      : "Ubah tanggal atau tambah keterangan (opsional)"}
+                  </span>
+                </button>
+
+                {showCashExtras && (
+                  <div className="mt-3 space-y-3 rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cash-date"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Tanggal
+                      </label>
+                      <input
+                        id="cash-date"
+                        type="date"
+                        value={txDate}
+                        onChange={(e) => setTxDate(e.target.value)}
+                        required
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base font-semibold text-[#123321]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cash-desc"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Keterangan
+                      </label>
+                      <input
+                        id="cash-desc"
+                        type="text"
+                        placeholder={
+                          txType === "income"
+                            ? "Contoh: Jual 3 kg maggot kering"
+                            : "Contoh: Beli gas LPG 3 kg"
+                        }
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base text-[#123321]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="submit"
                 disabled={submitting}
-                className={`w-full rounded-xl text-white font-bold py-3 text-sm transition-colors disabled:opacity-60 ${
+                className={`w-full min-h-[54px] rounded-2xl text-white font-extrabold text-base shadow-xs active:scale-[0.99] transition disabled:opacity-60 cursor-pointer ${
                   txType === "income"
-                    ? "bg-[#1F6E43] hover:bg-[#195936]"
+                    ? "bg-[#1F8449] hover:bg-[#196E3C]"
                     : "bg-[#DC2626] hover:bg-[#B91C1C]"
                 }`}
               >
                 {submitting
                   ? "Menyimpan..."
                   : txType === "income"
-                    ? "Simpan Pemasukan & Hitung Bagi Hasil"
-                    : "Simpan Pengeluaran Operasional"}
+                    ? "Simpan Uang Masuk"
+                    : "Simpan Uang Keluar"}
               </button>
             </form>
           </section>
 
-          {/* Riwayat Transaksi */}
+          {/* Riwayat Kas */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-[#1A241E]">
-                Riwayat Transaksi Kas
+              <h3 className="text-base font-extrabold text-[#14291E]">
+                Riwayat Kas
               </h3>
               <div className="flex items-center gap-1.5">
                 {(
                   [
                     { value: "", label: "Semua" },
-                    { value: "income", label: "Pemasukan" },
-                    { value: "expense", label: "Pengeluaran" },
+                    { value: "income", label: "Masuk" },
+                    { value: "expense", label: "Keluar" },
                   ] as const
                 ).map((opt) => (
                   <button
                     key={opt.label}
                     type="button"
                     onClick={() => setTxFilter(opt.value)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                    className={`min-h-[36px] px-3 rounded-full text-[13px] font-bold border cursor-pointer ${
                       txFilter === opt.value
-                        ? "bg-[#1F6E43] text-white border-[#1F6E43]"
-                        : "bg-white text-[#52655A] border-[#D6E4DC]"
+                        ? "bg-[#1F8449] text-white border-[#1F8449]"
+                        : "bg-white text-[#4B6656] border-[#DCEAE0]"
                     }`}
                   >
                     {opt.label}
@@ -858,12 +965,12 @@ export function FinanceK3Page({
             </div>
 
             {loading && !cashData ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Memuat riwayat transaksi...
+              <div className="rounded-3xl bg-white border border-[#DCEAE0] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Memuat riwayat kas...
               </div>
             ) : !cashData || cashData.items.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Belum ada transaksi kas tercatat.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada catatan uang kas.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -873,70 +980,63 @@ export function FinanceK3Page({
                   return (
                     <div
                       key={tx.id}
-                      className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5 flex items-start justify-between gap-3"
+                      className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 flex items-start justify-between gap-3"
                     >
-                      <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                            className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${
                               isIncome
-                                ? "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]"
-                                : "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]"
+                                ? "bg-[#E2F5E8] text-[#186A3B]"
+                                : "bg-[#FEE7E5] text-[#C82323]"
                             }`}
                           >
-                            {isIncome ? "Pemasukan" : "Pengeluaran Ops"}
-                          </span>
-                          <span className="text-xs font-bold text-[#1A241E]">
                             {tx.category}
                           </span>
-                          <span className="text-xs text-[#52655A]">
-                            &middot; {formatDateId(tx.tx_date)}
+                          <span className="text-sm font-semibold text-[#587263]">
+                            {formatDateId(tx.tx_date)}
                           </span>
                         </div>
 
                         <p
-                          className={`text-base font-extrabold ${
-                            isIncome ? "text-[#1F6E43]" : "text-[#DC2626]"
+                          className={`text-lg font-extrabold tabular-nums ${
+                            isIncome ? "text-[#15693A]" : "text-[#C82323]"
                           }`}
                         >
                           {isIncome ? "+" : "-"}
                           {formatRupiah(tx.amount_rp)}
                         </p>
 
-                        {isIncome ? (
-                          <p className="text-[11px] font-semibold text-[#52655A]">
-                            Kader {formatRupiah(tx.kader_share_rp)} &middot;
-                            Lembaga {formatRupiah(tx.lembaga_share_rp)} &middot;
-                            Ops {formatRupiah(tx.ops_share_rp)}
-                          </p>
-                        ) : (
-                          <p className="text-[11px] font-semibold text-[#D97706]">
-                            Memotong pos Dana Operasional (20%)
+                        {isIncome && (
+                          <p className="text-[13px] font-semibold text-[#4B6656]">
+                            Kader {formatRupiah(tx.kader_share_rp)} • Lembaga{" "}
+                            {formatRupiah(tx.lembaga_share_rp)} • Ops{" "}
+                            {formatRupiah(tx.ops_share_rp)}
                           </p>
                         )}
 
                         {tx.description && (
-                          <p className="text-xs text-[#52655A] break-words">
+                          <p className="text-sm text-[#587263] break-words">
                             {tx.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-1">
+                      <div className="shrink-0 flex items-center gap-1.5">
                         {isConfirming ? (
                           <>
                             <button
                               type="button"
                               disabled={deletingId === tx.id}
                               onClick={() => void handleDelete(tx.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#DC2626] text-white text-xs font-bold"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#DC2626] text-white text-[13px] font-bold cursor-pointer"
                             >
                               {deletingId === tx.id ? "..." : "Hapus"}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1.5 rounded-lg bg-[#F3F4F6] text-[#374151] text-xs font-bold"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#F1F5F3] text-[#4B6656] text-[13px] font-bold cursor-pointer"
                             >
                               Batal
                             </button>
@@ -945,10 +1045,10 @@ export function FinanceK3Page({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(tx.id)}
-                            aria-label="Hapus transaksi kas"
-                            className="p-2 rounded-xl text-[#52655A] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                            aria-label="Hapus catatan kas"
+                            className="w-10 h-10 rounded-xl text-[#6A8274] hover:text-[#DC2626] hover:bg-[#FEE7E5] inline-flex items-center justify-center transition cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4.5 h-4.5" />
                           </button>
                         )}
                       </div>
@@ -961,248 +1061,264 @@ export function FinanceK3Page({
         </div>
       )}
 
-      {/* ==================== SUB-TAB 2: K3 & EKSPOR LAPORAN ==================== */}
+      {/* ==================== SUB-TAB 2: K3 & LAPORAN ==================== */}
       {subTab === "k3" && (
         <div className="space-y-4">
           {k3Error && (
-            <div className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 flex items-start gap-3 text-sm text-[#991B1B]">
-              <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626] mt-0.5" />
-              <div>
-                <p className="font-bold">Gagal memuat data K3 & laporan</p>
-                <p className="mt-0.5">{k3Error}</p>
-              </div>
+            <div
+              role="alert"
+              className="rounded-3xl bg-[#FEE7E5] border border-[#F7B2AC] p-4 flex items-center gap-3 text-sm font-bold text-[#8F1D1D]"
+            >
+              <AlertTriangle className="w-5 h-5 shrink-0 text-[#DC2626]" />
+              <span>{k3Error}</span>
             </div>
           )}
 
           {k3Feedback && (
             <div
-              className={`rounded-2xl p-3.5 flex items-center gap-2.5 text-sm font-semibold border ${
+              role="status"
+              className={`rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 text-sm font-bold border shadow-xs ${
                 k3Feedback.type === "success"
-                  ? "bg-[#EAF3EE] border-[#BFE0CD] text-[#1F6E43]"
-                  : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                  ? "bg-[#1F8449] border-[#196E3C] text-white"
+                  : "bg-[#FEE7E5] border-[#F7B2AC] text-[#B91C1C]"
               }`}
             >
-              {k3Feedback.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-              )}
-              <span>{k3Feedback.text}</span>
+              <div className="flex items-center gap-2">
+                {k3Feedback.type === "success" ? (
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-5 h-5 shrink-0" />
+                )}
+                <span>{k3Feedback.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setK3Feedback(null)}
+                aria-label="Tutup"
+                className="p-1 rounded-lg hover:bg-black/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           )}
 
-          {/* 1. Banner Status K3 Hari Ini */}
+          {/* 1. Banner Status K3 Hari Ini (Concise & High Contrast) */}
           {k3Summary?.today_completed ? (
             k3Summary.today_all_safe ? (
-              <section className="rounded-2xl bg-[#EAF3EE] border-2 border-[#BFE0CD] p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#1F6E43] text-white flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+              <section className="rounded-3xl bg-[#E6F6EC] border border-[#B2E3C2] p-4 flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-[#1F8449] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <ShieldCheck className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="space-y-0.5 flex-1">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <h2 className="text-sm sm:text-base font-extrabold text-[#1F6E43]">
-                      Checklist K3 Hari Ini Lengkap & Aman
-                    </h2>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1F6E43] text-white">
-                      Kepatuhan {formatDecimal(k3Summary.compliance_rate_pct, 1)}%
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-[#1A241E]">
-                    Seluruh 4 poin keselamatan kerja dan keamanan kompor gas
-                    roaster telah terverifikasi hari ini.
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-base font-extrabold text-[#14532D]">
+                    Cek K3 Hari Ini Aman
+                  </h2>
+                  <p className="text-sm font-semibold text-[#2B593E]">
+                    Semua 4 poin APD &amp; gas sudah dicek.
                   </p>
                 </div>
               </section>
             ) : !k3Summary.gas_safe_today ? (
-              <section className="rounded-2xl bg-[#FEF2F2] border-2 border-[#FCA5A5] p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shrink-0">
-                  <Flame className="w-5 h-5" aria-hidden="true" />
+              <section className="rounded-3xl bg-[#FEE7E5] border border-[#F7B2AC] p-4 flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-[#DC2626] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Flame className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="space-y-1 flex-1">
-                  <h2 className="text-sm sm:text-base font-extrabold text-[#991B1B]">
-                    Peringatan: Selang & Regulator Gas Belum Aman!
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-base font-extrabold text-[#8F1D1D]">
+                    Selang Gas Belum Aman!
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#7F1D1D] leading-relaxed">
-                    Jangan nyalakan kompor roaster sebelum selang, klem, dan
-                    regulator LPG diperiksa ulang serta dipastikan tidak ada bau
-                    bocor.
+                  <p className="text-sm font-semibold text-[#6B2121]">
+                    Cek ulang selang &amp; regulator LPG sebelum menyalakan api.
                   </p>
                 </div>
               </section>
             ) : (
-              <section className="rounded-2xl bg-[#FFFBEB] border-2 border-[#FCD34D] p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center shrink-0">
-                  <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+              <section className="rounded-3xl bg-[#FEF4D6] border border-[#F5CF6E] p-4 flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-[#E07B12] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <ShieldAlert className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="space-y-1 flex-1">
-                  <h2 className="text-sm sm:text-base font-extrabold text-[#92400E]">
-                    Checklist K3 Hari Ini Perlu Perhatian
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-base font-extrabold text-[#7A3A06]">
+                    Ada Poin K3 Belum Lengkap
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#78350F] leading-relaxed">
-                    Ada poin kebersihan atau APD yang belum tercentang hari ini.
-                    Segera lengkapi sebelum melanjutkan operasional kandang.
+                  <p className="text-sm font-semibold text-[#6B4212]">
+                    Lengkapi APD dan kebersihan sebelum bekerja.
                   </p>
                 </div>
               </section>
             )
           ) : (
-            <section className="rounded-2xl bg-[#FFFBEB] border-2 border-[#FCD34D] p-4 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+            <section className="rounded-3xl bg-[#FEF4D6] border border-[#F5CF6E] p-4 flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-[#E07B12] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <AlertTriangle className="w-6 h-6" aria-hidden="true" />
               </div>
-              <div className="space-y-0.5 flex-1">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="text-sm sm:text-base font-extrabold text-[#92400E]">
-                    Checklist K3 Hari Ini Belum Diisi
-                  </h2>
-                  {k3Summary && k3Summary.total_checks > 0 && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                      Kepatuhan {formatDecimal(k3Summary.compliance_rate_pct, 1)}%
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs sm:text-sm text-[#78350F]">
-                  Lengkapi pemeriksaan APD, kebersihan biopond, dan keamanan
-                  kompor gas sebelum memulai piket atau sangrai maggot.
+              <div className="flex-1 min-w-0">
+                <h2 className="text-base font-extrabold text-[#7A3A06]">
+                  Belum Isi Cek K3 Hari Ini
+                </h2>
+                <p className="text-sm font-semibold text-[#6B4212]">
+                  Centang 4 poin di bawah sebelum mulai kerja.
                 </p>
               </div>
             </section>
           )}
 
-          {/* 2. Form Checklist K3 Harian */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3.5">
+          {/* 2. Simple Form Checklist K3 (Name + 4 Big 1-Line Checkboxes) */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#1A241E] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#1F6E43]" />
-                <span>Form Checklist K3 Harian</span>
+              <h3 className="text-lg font-extrabold text-[#14291E]">
+                Checklist K3 Harian
               </h3>
-              <span className="text-xs font-bold text-[#1F6E43] bg-[#EAF3EE] px-2.5 py-0.5 rounded-full">
-                {k3CheckedCount} / 4 Tercentang
+              <span className="px-3 py-1 rounded-full text-[13px] font-extrabold bg-[#E6F6EC] text-[#166534]">
+                {k3CheckedCount} / 4
               </span>
             </div>
 
-            <form onSubmit={handleK3Submit} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="k3-date"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Tanggal Pengecekan
-                  </label>
-                  <input
-                    id="k3-date"
-                    type="date"
-                    value={checkDate}
-                    onChange={(e) => setCheckDate(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="k3-pic"
-                    className="block text-xs font-bold text-[#52655A] mb-1"
-                  >
-                    Nama PIC / Kader *
-                  </label>
-                  <input
-                    id="k3-pic"
-                    type="text"
-                    placeholder="cth. Bu Siti / Kang Dedi"
-                    value={picName}
-                    onChange={(e) => setPicName(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm font-semibold text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                  />
-                </div>
+            <form onSubmit={handleK3Submit} className="space-y-4">
+              {/* Name */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="k3-pic"
+                  className="block text-sm font-extrabold text-[#24402F]"
+                >
+                  1. Nama petugas
+                </label>
+                <input
+                  id="k3-pic"
+                  type="text"
+                  placeholder="Contoh: Bu Siti"
+                  value={picName}
+                  onChange={(e) => setPicName(e.target.value)}
+                  required
+                  className="w-full min-h-[50px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] px-4 text-base font-bold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                />
               </div>
 
-              {/* 4 Kartu Centang Besar Ramah Sentuh */}
-              <div className="space-y-2.5">
-                {K3_ITEMS.map((item) => {
-                  const checked = getK3FieldValue(item.key);
-                  const isGas = item.key === "gas_hose_safe";
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={checked}
-                      onClick={() => toggleK3Field(item.key)}
-                      className={`w-full text-left rounded-xl border-2 p-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
-                        checked
-                          ? "bg-[#EAF3EE] border-[#1F6E43]"
-                          : isGas
-                            ? "bg-[#FFFBEB] border-[#FCD34D] hover:border-[#D97706]"
-                            : "bg-[#F8FAF9] border-[#D6E4DC] hover:border-[#2E8B57]"
-                      }`}
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border-2 transition-colors ${
+              {/* 4 Big Single-Line Checkboxes */}
+              <div className="space-y-2">
+                <span className="block text-sm font-extrabold text-[#24402F]">
+                  2. Centang yang sudah aman
+                </span>
+                <div className="space-y-2.5">
+                  {K3_ITEMS.map((item) => {
+                    const checked = getK3FieldValue(item.key);
+                    const isGas = item.key === "gas_hose_safe";
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => toggleK3Field(item.key)}
+                        className={`w-full min-h-[58px] text-left rounded-2xl border-2 px-3.5 py-3 flex items-center gap-3 transition cursor-pointer ${
                           checked
-                            ? "bg-[#1F6E43] border-[#1F6E43] text-white"
-                            : "bg-white border-[#9CA3AF]"
+                            ? "bg-[#E7F6EC] border-[#1F8449]"
+                            : isGas
+                              ? "bg-[#FFF9E6] border-[#F5C542] hover:border-[#D97706]"
+                              : "bg-[#F8FBF8] border-[#DCEAE0] hover:border-[#8BC9A0]"
                         }`}
                       >
-                        {checked && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-                      <div className="space-y-1 flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-[#1A241E] leading-snug">
+                        <span
+                          className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border-2 transition ${
+                            checked
+                              ? "bg-[#1F8449] border-[#1F8449] text-white"
+                              : "bg-white border-[#9FB5A8]"
+                          }`}
+                        >
+                          {checked && <Check className="w-4.5 h-4.5 stroke-[3]" />}
+                        </span>
+                        <div className="flex-1 min-w-0 flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[15px] font-extrabold text-[#14291E] leading-snug">
                             {item.label}
                           </span>
                           {item.badge && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
-                              <Flame className="w-3 h-3" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-extrabold bg-[#FEE7E5] text-[#C82323]">
+                              <Flame className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{item.badge}</span>
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[#52655A] leading-relaxed">
-                          {item.detail}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
+              {/* Optional Toggle: Date & Notes */}
               <div>
-                <label
-                  htmlFor="k3-notes"
-                  className="block text-xs font-bold text-[#52655A] mb-1"
+                <button
+                  type="button"
+                  onClick={() => setShowK3Extras((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-left text-sm font-bold text-[#0F766E] hover:underline cursor-pointer"
                 >
-                  Catatan Tambahan (Opsional)
-                </label>
-                <input
-                  id="k3-notes"
-                  type="text"
-                  placeholder="cth. Klem selang gas baru diganti, masker cadangan menipis"
-                  value={k3Notes}
-                  onChange={(e) => setK3Notes(e.target.value)}
-                  className="w-full rounded-xl border border-[#C6DFD1] bg-[#F8FAF9] px-3 py-2.5 text-sm text-[#1A241E] focus:outline-none focus:ring-2 focus:ring-[#2E8B57]"
-                />
+                  {showK3Extras ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {showK3Extras
+                      ? "Sembunyikan tanggal & catatan"
+                      : "Ubah tanggal atau tambah catatan (opsional)"}
+                  </span>
+                </button>
+
+                {showK3Extras && (
+                  <div className="mt-3 space-y-3 rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="k3-date"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Tanggal
+                      </label>
+                      <input
+                        id="k3-date"
+                        type="date"
+                        value={checkDate}
+                        onChange={(e) => setCheckDate(e.target.value)}
+                        required
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base font-semibold text-[#123321]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="k3-notes"
+                        className="block text-sm font-bold text-[#24402F]"
+                      >
+                        Catatan
+                      </label>
+                      <input
+                        id="k3-notes"
+                        type="text"
+                        placeholder="Contoh: Masker cadangan perlu dibeli"
+                        value={k3Notes}
+                        onChange={(e) => setK3Notes(e.target.value)}
+                        className="w-full min-h-[46px] rounded-xl border border-[#C6DFD1] bg-[#FFFFFF] px-3.5 text-base text-[#123321]"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={k3Submitting}
-                className="w-full min-h-[48px] rounded-xl bg-[#1F6E43] hover:bg-[#195936] text-white font-bold py-3 text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[54px] rounded-2xl bg-[#0F766E] hover:bg-[#0D5F59] active:scale-[0.99] text-white font-extrabold text-base shadow-xs transition disabled:opacity-60 cursor-pointer"
               >
-                {k3Submitting
-                  ? "Menyimpan Checklist..."
-                  : "Simpan Checklist K3 Hari Ini"}
+                {k3Submitting ? "Menyimpan..." : "Simpan Checklist K3"}
               </button>
             </form>
           </section>
 
-          {/* 3. Panduan Saku SOP (Accordion/Collapsible) */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#1F6E43]" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-[#1A241E]">
-                Panduan Saku SOP Kader
+          {/* 3. Panduan SOP Ringkas (Collapsed by Default) */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-[#E6F6EC] text-[#1F8449] flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <h3 className="text-lg font-extrabold text-[#14291E]">
+                Panduan SOP
               </h3>
             </div>
 
@@ -1212,30 +1328,37 @@ export function FinanceK3Page({
                 return (
                   <div
                     key={sop.id}
-                    className="rounded-xl border border-[#D6E4DC] overflow-hidden bg-[#F8FAF9]"
+                    className="rounded-2xl border border-[#DCEAE0] overflow-hidden bg-[#F8FBF8]"
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenSopId(isOpen ? null : sop.id)}
-                      className="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#EAF3EE] transition-colors cursor-pointer"
+                      className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#ECF7EF] transition cursor-pointer"
                     >
-                      <span className="text-xs sm:text-sm font-bold text-[#1A241E]">
-                        {sop.title}
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${sop.dotColor}`}
+                        />
+                        <span className="text-[15px] font-extrabold text-[#14291E]">
+                          {sop.title}
+                        </span>
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#1F6E43] shrink-0 transition-transform ${
+                        className={`w-5 h-5 text-[#1F8449] shrink-0 transition-transform ${
                           isOpen ? "rotate-180" : ""
                         }`}
                         aria-hidden="true"
                       />
                     </button>
                     {isOpen && (
-                      <div className="px-3.5 pb-3.5 pt-1 bg-white border-t border-[#E5EFE9]">
-                        <ul className="space-y-1.5 text-xs sm:text-sm text-[#1A241E] leading-relaxed">
+                      <div className="px-4 pb-4 pt-2 bg-white border-t border-[#E5EFE9]">
+                        <ul className="space-y-2 text-sm font-medium text-[#24402F] leading-relaxed">
                           {sop.points.map((point, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#2E8B57] mt-2 shrink-0" />
+                            <li key={idx} className="flex items-start gap-2.5">
+                              <span
+                                className={`w-2 h-2 rounded-full mt-2 shrink-0 ${sop.dotColor}`}
+                              />
                               <span>{point}</span>
                             </li>
                           ))}
@@ -1248,160 +1371,156 @@ export function FinanceK3Page({
             </div>
           </section>
 
-          {/* 4. Kartu Ringkasan Dampak & Ekspor CSV */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-4 space-y-3.5">
+          {/* 4. Ekspor Laporan Excel (CSV) */}
+          <section className="rounded-3xl bg-[#FFFFFF] border border-[#DCEAE0] p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,41,30,0.03)] space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet
-                  className="w-4 h-4 text-[#1F6E43]"
-                  aria-hidden="true"
-                />
-                <h3 className="text-sm font-bold text-[#1A241E]">
-                  Ringkasan Dampak & Ekspor CSV
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center shrink-0">
+                  <FileSpreadsheet className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <h3 className="text-lg font-extrabold text-[#14291E]">
+                  Laporan Excel
                 </h3>
               </div>
-              <span className="text-[11px] font-semibold text-[#52655A]">
-                Siap buka di Excel
+              <span className="px-2.5 py-1 rounded-full text-[13px] font-bold bg-[#E6F6EC] text-[#186A3B]">
+                CSV
               </span>
             </div>
 
             {exportFeedback && (
               <div
-                className={`rounded-xl p-3 flex items-center gap-2 text-xs sm:text-sm font-semibold border ${
+                className={`rounded-2xl p-3 flex items-center gap-2 text-sm font-bold border ${
                   exportFeedback.type === "success"
-                    ? "bg-[#EAF3EE] border-[#BFE0CD] text-[#1F6E43]"
-                    : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                    ? "bg-[#E6F6EC] border-[#B2E3C2] text-[#14532D]"
+                    : "bg-[#FEE7E5] border-[#F7B2AC] text-[#B91C1C]"
                 }`}
               >
                 {exportFeedback.type === "success" ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <CheckCircle2 className="w-4.5 h-4.5 shrink-0" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <AlertTriangle className="w-4.5 h-4.5 shrink-0" />
                 )}
                 <span>{exportFeedback.text}</span>
               </div>
             )}
 
-            {/* Pratinjau Metrik Dampak */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-[#EAF3EE] border border-[#C6DFD1] p-3">
-                <p className="text-[11px] font-bold text-[#52655A]">
-                  Total Sampah Terkelola
+            {/* Compact 4-Tile Impact Overview */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl bg-[#ECF8F0] p-3">
+                <p className="text-[13px] font-bold text-[#3B624C]">
+                  Sampah Terolah
                 </p>
-                <p className="text-base font-extrabold text-[#1F6E43] mt-0.5 tabular-nums">
+                <p className="text-lg font-extrabold text-[#15693A] tabular-nums mt-0.5">
                   {formatDecimal(reportSummary?.total_waste_kg ?? 0, 1)} kg
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-bold text-[#52655A]">
-                  Maggot Segar / Kering
+              <div className="rounded-2xl bg-[#FEF5D6] p-3">
+                <p className="text-[13px] font-bold text-[#7A4B11]">
+                  Panen Maggot
                 </p>
-                <p className="text-base font-extrabold text-[#1A241E] mt-0.5 tabular-nums">
-                  {formatDecimal(reportSummary?.total_fresh_maggot_kg ?? 0, 1)} /{" "}
-                  {formatDecimal(reportSummary?.total_dry_maggot_kg ?? 0, 1)} kg
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-bold text-[#52655A]">
-                  Pupuk Kasgot
-                </p>
-                <p className="text-base font-extrabold text-[#1A241E] mt-0.5 tabular-nums">
-                  {formatDecimal(reportSummary?.total_kasgot_kg ?? 0, 1)} kg
+                <p className="text-lg font-extrabold text-[#92400E] tabular-nums mt-0.5">
+                  {formatDecimal(reportSummary?.total_fresh_maggot_kg ?? 0, 1)}{" "}
+                  kg
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-bold text-[#52655A]">
-                  Hemat Pelet Ikan
+              <div className="rounded-2xl bg-[#E8F6FF] p-3">
+                <p className="text-[13px] font-bold text-[#1D5A80]">
+                  Kas Masuk
                 </p>
-                <p className="text-base font-extrabold text-[#2E8B57] mt-0.5 tabular-nums">
-                  {formatRupiah(reportSummary?.total_pellet_saved_rp ?? 0)}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-bold text-[#52655A]">
-                  Total Pemasukan Kas
-                </p>
-                <p className="text-base font-extrabold text-[#1F6E43] mt-0.5 tabular-nums">
+                <p className="text-lg font-extrabold text-[#075985] tabular-nums mt-0.5 truncate">
                   {formatRupiah(reportSummary?.total_income_rp ?? 0)}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F8FAF9] border border-[#D6E4DC] p-3">
-                <p className="text-[11px] font-bold text-[#52655A]">
+              <div className="rounded-2xl bg-[#F4F0FE] p-3">
+                <p className="text-[13px] font-bold text-[#5B4582]">
                   Kepatuhan K3
                 </p>
-                <p className="text-base font-extrabold text-[#1A241E] mt-0.5 tabular-nums">
-                  {formatDecimal(
-                    reportSummary?.k3_compliance_rate_pct ?? 0,
-                    1,
-                  )}
-                  %{" "}
-                  <span className="text-[11px] font-semibold text-[#52655A]">
-                    ({reportSummary?.k3_total_checks ?? 0}x)
-                  </span>
+                <p className="text-lg font-extrabold text-[#6D28D9] tabular-nums mt-0.5">
+                  {formatDecimal(reportSummary?.k3_compliance_rate_pct ?? 0, 0)}
+                  %
                 </p>
               </div>
             </div>
 
-            {/* Tombol Primer Penuh: Unduh Ringkasan Dampak */}
+            {/* Primary Export Button */}
             <button
               type="button"
               disabled={exportingDataset !== null}
               onClick={() => void handleExportCsv("summary")}
-              className="w-full min-h-[48px] rounded-xl bg-[#1F6E43] hover:bg-[#195936] text-white font-bold py-3 px-4 text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[52px] rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] active:scale-[0.99] text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-xs transition disabled:opacity-60 cursor-pointer"
             >
-              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>
                 {exportingDataset === "summary"
-                  ? "Menyiapkan Ringkasan CSV..."
-                  : "Unduh Ringkasan Dampak (CSV)"}
+                  ? "Menyiapkan file..."
+                  : "Unduh Ringkasan Laporan"}
               </span>
             </button>
 
-            {/* Grid Tombol Sekunder per Tabel */}
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-[#52655A]">
-                Ekspor Detail Per Tabel (CSV)
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {SECONDARY_EXPORTS.map((item) => {
-                  const isDownloading = exportingDataset === item.dataset;
-                  return (
-                    <button
-                      key={item.dataset}
-                      type="button"
-                      disabled={exportingDataset !== null}
-                      onClick={() => void handleExportCsv(item.dataset)}
-                      className="min-h-[44px] px-3 py-2 rounded-xl bg-[#EAF3EE] hover:bg-[#DCECE3] border border-[#C6DFD1] text-[#1F6E43] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {isDownloading ? "Mengunduh..." : item.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Collapsible Secondary Table Exports */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowTableExports((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0284C7] hover:underline cursor-pointer"
+              >
+                {showTableExports ? (
+                  <ChevronUp className="w-4 h-4 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {showTableExports
+                    ? "Tutup pilihan tabel"
+                    : "Unduh data per tabel (6 pilihan)"}
+                </span>
+              </button>
+
+              {showTableExports && (
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {SECONDARY_EXPORTS.map((item) => {
+                    const isDownloading = exportingDataset === item.dataset;
+                    return (
+                      <button
+                        key={item.dataset}
+                        type="button"
+                        disabled={exportingDataset !== null}
+                        onClick={() => void handleExportCsv(item.dataset)}
+                        className="min-h-[44px] px-3 rounded-xl bg-[#EAF6EE] hover:bg-[#D9EFE0] border border-[#C3E5CE] text-[#166534] text-[13px] font-extrabold flex items-center justify-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
+                      >
+                        <Download
+                          className="w-4 h-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">
+                          {isDownloading ? "..." : item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
 
           {/* 5. Riwayat Checklist K3 */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#1A241E]">
-                Riwayat Checklist K3
+              <h3 className="text-base font-extrabold text-[#14291E]">
+                Riwayat Cek K3
               </h3>
-              <span className="text-xs font-semibold text-[#52655A]">
-                Total {k3Summary?.total_checks ?? 0} catatan
+              <span className="text-sm font-bold text-[#587263]">
+                {k3Summary?.total_checks ?? 0} catatan
               </span>
             </div>
 
             {k3Loading && !k3Data ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Memuat riwayat checklist K3...
+              <div className="rounded-3xl bg-white border border-[#DCEAE0] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Memuat riwayat K3...
               </div>
             ) : !k3Data || k3Data.items.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-[#D6E4DC] p-6 text-center text-sm text-[#52655A]">
-                Belum ada checklist K3 tercatat.
+              <div className="rounded-3xl bg-white border border-dashed border-[#C6DFD1] p-6 text-center text-sm font-semibold text-[#4B6656]">
+                Belum ada catatan K3.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1410,46 +1529,46 @@ export function FinanceK3Page({
                   return (
                     <div
                       key={item.id}
-                      className="rounded-2xl bg-[#FFFFFF] border border-[#D6E4DC] p-3.5 flex items-start justify-between gap-3"
+                      className="rounded-2xl bg-[#FFFFFF] border border-[#DCEAE0] p-3.5 flex items-start justify-between gap-3"
                     >
-                      <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="space-y-2 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                            className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${
                               item.all_safe
-                                ? "bg-[#EAF3EE] text-[#1F6E43] border-[#BFE0CD]"
+                                ? "bg-[#E2F5E8] text-[#186A3B]"
                                 : !item.gas_hose_safe
-                                  ? "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]"
-                                  : "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]"
+                                  ? "bg-[#FEE7E5] text-[#C82323]"
+                                  : "bg-[#FEF3C7] text-[#92400E]"
                             }`}
                           >
                             {item.all_safe
-                              ? "Lulus & Aman"
+                              ? "Aman"
                               : !item.gas_hose_safe
-                                ? "Gas Belum Aman"
-                                : "Perlu Perbaikan"}
+                                ? "Gas!"
+                                : "Belum Lengkap"}
                           </span>
-                          <span className="text-xs font-bold text-[#1A241E]">
+                          <span className="text-base font-extrabold text-[#123321]">
                             {item.pic_name}
                           </span>
-                          <span className="text-xs text-[#52655A]">
-                            &middot; {formatDateId(item.check_date)}
+                          <span className="text-sm font-semibold text-[#587263]">
+                            • {formatDateId(item.check_date)}
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        <div className="flex flex-wrap gap-1.5">
                           {[
                             { label: "APD", ok: item.gloves_mask },
                             { label: "Cuci Tangan", ok: item.handwash },
-                            { label: "Kebersihan", ok: item.box_hygiene },
-                            { label: "Selang Gas", ok: item.gas_hose_safe },
+                            { label: "Bersih", ok: item.box_hygiene },
+                            { label: "Gas", ok: item.gas_hose_safe },
                           ].map((badge) => (
                             <span
                               key={badge.label}
-                              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                              className={`px-2.5 py-0.5 rounded-lg text-[13px] font-bold ${
                                 badge.ok
-                                  ? "bg-[#F8FAF9] text-[#1F6E43] border-[#C6DFD1]"
-                                  : "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]"
+                                  ? "bg-[#ECF8F0] text-[#186A3B]"
+                                  : "bg-[#FEE7E5] text-[#C82323]"
                               }`}
                             >
                               {badge.ok ? "✓" : "✕"} {badge.label}
@@ -1458,27 +1577,27 @@ export function FinanceK3Page({
                         </div>
 
                         {item.notes && (
-                          <p className="text-xs text-[#52655A] break-words">
+                          <p className="text-sm text-[#587263] break-words">
                             {item.notes}
                           </p>
                         )}
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-1">
+                      <div className="shrink-0 flex items-center gap-1.5">
                         {isConfirming ? (
                           <>
                             <button
                               type="button"
                               disabled={deletingK3Id === item.id}
                               onClick={() => void handleDeleteK3(item.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#DC2626] text-white text-xs font-bold cursor-pointer"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#DC2626] text-white text-[13px] font-bold cursor-pointer"
                             >
                               {deletingK3Id === item.id ? "..." : "Hapus"}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteK3Id(null)}
-                              className="px-2 py-1.5 rounded-lg bg-[#F3F4F6] text-[#374151] text-xs font-bold cursor-pointer"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#F1F5F3] text-[#4B6656] text-[13px] font-bold cursor-pointer"
                             >
                               Batal
                             </button>
@@ -1487,10 +1606,10 @@ export function FinanceK3Page({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteK3Id(item.id)}
-                            aria-label="Hapus checklist K3"
-                            className="p-2 rounded-xl text-[#52655A] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+                            aria-label="Hapus catatan K3"
+                            className="w-10 h-10 rounded-xl text-[#6A8274] hover:text-[#DC2626] hover:bg-[#FEE7E5] inline-flex items-center justify-center transition cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4.5 h-4.5" />
                           </button>
                         )}
                       </div>
