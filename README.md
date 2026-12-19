@@ -94,46 +94,33 @@ cd frontend && npm run build
 3. Instal library **DHT sensor library (Adafruit)** dan **Adafruit Unified Sensor** di Arduino IDE, lalu upload `firmware/mago_dht22/mago_dht22.ino`.
 4. Lihat detail lengkap dan troubleshooting di [`firmware/README.md`](firmware/README.md).
 
-## Panduan Deploy 100% Gratis
+## Panduan Deploy 100% Gratis (Tanpa Kartu Kredit)
 
-Kombinasi yang direkomendasikan (tanpa kartu kredit & data aman):
+Cara paling mudah & benar-benar gratis tanpa kartu debit/kredit: **1 project Vercel** (Frontend React + Backend FastAPI Serverless) + database **Neon PostgreSQL**.
 
-- **Database:** [Neon](https://neon.tech) (PostgreSQL gratis permanen — tidak kadaluarsa 30 hari)
-- **Backend:** [Render](https://render.com) (Free Web Service via `render.yaml` / `backend/Dockerfile`)
-- **Frontend:** [Vercel](https://vercel.com) (Hobby Free Plan, `frontend/vercel.json` sudah siap)
+- **Database:** [Neon](https://neon.tech) (PostgreSQL gratis permanen, Singapore `ap-southeast-1`)
+- **Frontend + Backend:** [Vercel](https://vercel.com) (Hobby Free Plan, otomatis build `frontend/dist` + `/api/*` via `api/index.py` dan `vercel.json`)
+- *(Opsional alternatif backend: `render.yaml` & `backend/Dockerfile` tetap tersedia jika suatu saat pindah ke Render/VPS.)*
 
 ### Langkah 1: Push ke GitHub
-1. Buat repository baru di GitHub (misal `mago-monitor`).
-2. Hubungkan dan push:
-   ```bash
-   git remote add origin https://github.com/<username>/mago-monitor.git
-   git push -u origin master
-   ```
+```bash
+git push -u origin master
+```
 
-### Langkah 2: Buat Database Gratis di Neon
-1. Login ke [neon.tech](https://neon.tech) dan buat project baru (region terdekat: Singapore `ap-southeast-1`).
-2. Salin **Connection String** (dimulai dengan `postgresql://...`). Driver `psycopg` dan normalisasi URL di `backend/app/config.py` sudah otomatis menanganinya.
-
-### Langkah 3: Deploy Backend di Render
-1. Login ke [render.com](https://render.com) → **New** → **Blueprint** (pilih repo `mago-monitor`, otomatis membaca `render.yaml`), atau **New Web Service** dengan Root Directory `backend`.
-2. Isi Environment Variables:
+### Langkah 2: Deploy di Vercel (1 Project Saja!)
+1. Login ke [vercel.com](https://vercel.com) → **Add New Project** → pilih repo `mago-monitor`.
+2. Biarkan **Root Directory** di root repo (`.`) — **jangan** diubah ke `frontend`, karena `vercel.json` root sudah mengatur build frontend & fungsi Python `/api/*`.
+3. Tambahkan **Environment Variables**:
    - `APP_NAME=MAGO-Monitor API`
    - `DATABASE_URL=<connection string dari Neon>`
-   - `IOT_API_KEY=<otomatis digenerate atau isi kunci rahasia untuk ESP32>`
-   - `CORS_ORIGINS=https://<nama-project-vercel>.vercel.app` (bisa diperbarui setelah Langkah 4)
-3. Cek endpoint `https://<domain-render>.onrender.com/api/health` hingga muncul `{"status":"ok",...}`.
-
-> **Catatan Free Tier Render:** Layanan akan *sleep* setelah 15 menit tanpa akses (~30–50 detik saat bangun). Jika ESP32 mengirim data tiap beberapa menit, atau menggunakan layanan ping gratis (misal `cron-job.org` ke `/api/health` setiap 10 menit), backend akan tetap responsif.
-
-### Langkah 4: Deploy Frontend di Vercel
-1. Login ke [vercel.com](https://vercel.com) → **Add New Project** → pilih repo `mago-monitor`.
-2. Atur **Root Directory** ke `frontend`.
-3. Tambahkan Environment Variable:
-   - `VITE_API_BASE_URL=https://<domain-render>.onrender.com/api`
+   - `IOT_API_KEY=<kunci rahasia acak untuk ESP32>`
+   - `CORS_ORIGINS=https://<domain-vercel-anda>.vercel.app` (karena 1 domain, request `/api/*` langsung bebas CORS)
 4. Klik **Deploy**.
-5. Setelah dapat URL Vercel (misal `https://mago-monitor.vercel.app`), pastikan URL tersebut sudah dimasukkan ke `CORS_ORIGINS` di Render lalu redeploy/save.
+5. Verifikasi:
+   - Frontend: `https://<domain-vercel-anda>.vercel.app`
+   - Health API: `https://<domain-vercel-anda>.vercel.app/api/health` → `{"status":"ok","active_boxes":12}`
 
-### Langkah 5: Hubungkan ESP32
+### Langkah 3: Hubungkan ESP32
 Update `firmware/mago_dht22/secrets.h`:
-- `API_URL="https://<domain-render>.onrender.com/api/iot/readings"`
-- `IOT_API_KEY="<nilai sama persis dengan Render>"`
+- `API_URL="https://<domain-vercel-anda>.vercel.app/api/iot/readings"`
+- `IOT_API_KEY="<nilai sama persis dengan Vercel>"`
