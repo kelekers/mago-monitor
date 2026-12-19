@@ -2,12 +2,14 @@
 
 Aplikasi web mobile-first untuk operasional budidaya maggot BSF **Desa Cibunian (Tim Bolang ITB)**. MAGO-Monitor menghubungkan pemantauan mikroklimat real-time dari perangkat **ESP32 + 1 sensor DHT22** dengan rekomendasi aksi manual kader, manajemen boks biopond dinamis, pengingat siklus biologi & Kasgot, logbook sampah/panen/roaster, uji kolam ikan, transparansi kas bagi hasil **60:20:20**, checklist **K3 harian**, serta **ekspor laporan CSV** siap Excel.
 
+Antarmuka didesain ulang dengan identitas **Magobox** (maskot maggot ramah, warna-warni kontras tinggi, tombol besar, label ringkas, dan form progresif) agar mudah digunakan oleh ibu-ibu kader di lapangan tanpa teks kecil yang membebani.
+
 ## Fitur Utama
 
-- **Monitor Mikroklimat (ESP32 + DHT22):** Pemantauan suhu (target 27–30°C) & kelembapan (target 60–70%), deteksi sensor offline (> 15 menit), grafik tren 24 jam, dan rekomendasi aksi manual.
-- **Boks Dinamis & Piket:** Kelola jumlah boks secara fleksibel (default 12 boks, dapat ditambah/nonaktifkan tanpa menghapus riwayat), pelacakan umur batch (Hatchery Hari 1–4, Pembesaran Hari 5–17, Panen Hari 18–21), pengingat Kasgot, dan jadwal piket shift sekolah/libur.
-- **Logbook Produksi & Uji Kolam:** Pencatatan sampah organik (RUNA/MBG/Lainnya), panen maggot segar & sangrai roaster (rasio susut otomatis & jadwal kematangan Kasgot), serta perbandingan kolam uji vs kontrol.
-- **Kas 60:20:20, K3 & Ekspor CSV:** Pemisahan otomatis setiap pemasukan menjadi **60% Upah Kader**, **20% Kas Lembaga**, dan **20% Operasional** (LPG/PLN/kemasan), checklist K3 harian (termasuk validasi keamanan selang gas roaster), panduan saku SOP, serta unduh CSV (UTF-8 BOM) untuk ringkasan dampak dan setiap tabel.
+- **Beranda / Monitor (`MonitorPage`):** Maskot Magobox adaptif (senyum / berkeringat / tidur saat offline), kartu besar Suhu (27–30°C) & Kelembapan (60–70%), banner rekomendasi singkat yang bisa diperluas, grafik area tren 24 jam (toggle Suhu/Lembap), ringkasan siklus boks berwarna (**Lihat Lengkap / Lihat Ringkas**), baris Tugas Hari Ini (K3 & Piket), serta 3 tombol akses cepat.
+- **Boks & Piket (`BoxesPage`):** Hero dinamis `Status N Boks` dengan tombol `+ Boks`, filter chip (`Semua`, `Isi`, `Kosong`, `Panen`) & filter rak, grid 2 kolom visual dengan ikon larva per fase, bottom sheet aksi boks (Mulai Siklus, Panen, Catatan/Batal, Ubah Boks), pengingat otomatis, serta sub-tab **Jadwal Piket** (shift sekolah/libur).
+- **Logbook (`LogbookPage`):** 3 tab berwarna (**Sampah**, **Panen**, **Kolam**) dengan form 2–3 langkah sederhana, tombol cepat berat (`2/5/10/15 kg`), memori nama petugas terakhir via `localStorage`, serta kolom opsional tersembunyi (`+ Sangrai`, `+ Kasgot`, `Detail Lain`).
+- **Kas & K3 (`FinanceK3Page`):** Ringkasan saldo & bagi hasil otomatis **60% Kader / 20% Lembaga / 20% Operasional**, form kas cepat dengan nominal preset (`25–200 rb`) dan pratinjau bagi hasil live, checklist K3 harian 4 poin (termasuk validasi gas roaster `Wajib Sangrai`), panduan saku SOP (collapsible), serta ekspor CSV siap Excel (**Unduh Laporan** & **Tabel Lain**).
 
 ## Struktur Proyek
 
@@ -19,14 +21,15 @@ mago-monitor/
 │   │   ├── routers/          # Endpoint REST API (/api/*)
 │   │   ├── schemas/          # Skema validasi Pydantic
 │   │   ├── services/         # Seeder & logika bisnis
+│   │   ├── config.py         # Konfigurasi & normalisasi DATABASE_URL Postgres
 │   │   └── main.py
 │   ├── tests/                # Pengujian otomatis pytest
-│   ├── Dockerfile
+│   ├── Dockerfile            # Siap deploy ke Render / platform Docker
 │   ├── pyproject.toml
-│   └── requirements.txt
+│   └── requirements.txt      # Termasuk driver psycopg[binary] untuk PostgreSQL
 ├── frontend/                 # React + TypeScript + Vite + Tailwind CSS v4
 │   ├── src/
-│   │   ├── components/       # Layout mobile-first & navigasi bawah
+│   │   ├── components/       # Layout mobile-first & MaggotMascot SVG
 │   │   ├── lib/              # API client & formatter lokal (WIB / Rupiah)
 │   │   ├── pages/            # Monitor, Boks & Piket, Logbook, Kas & K3
 │   │   └── types/
@@ -34,8 +37,9 @@ mago-monitor/
 ├── firmware/
 │   ├── mago_dht22/           # Sketch Arduino ESP32 + DHT22 & secrets.h.example
 │   └── README.md             # Panduan wiring & flashing ESP32
-└── docs/
-    └── SPEC.md               # Spesifikasi teknis & aturan bisnis
+├── docs/
+│   └── SPEC.md               # Spesifikasi teknis & aturan bisnis
+└── render.yaml               # Blueprint deploy gratis Backend di Render
 ```
 
 ## Menjalankan Secara Lokal
@@ -90,20 +94,46 @@ cd frontend && npm run build
 3. Instal library **DHT sensor library (Adafruit)** dan **Adafruit Unified Sensor** di Arduino IDE, lalu upload `firmware/mago_dht22/mago_dht22.ino`.
 4. Lihat detail lengkap dan troubleshooting di [`firmware/README.md`](firmware/README.md).
 
-## Langkah Deploy Cepat
+## Panduan Deploy 100% Gratis
 
-### Backend (Railway / Render / VPS)
-1. Arahkan root directory layanan ke folder `backend/` (Dockerfile sudah tersedia di `backend/Dockerfile`).
-2. Atur environment variables:
+Kombinasi yang direkomendasikan (tanpa kartu kredit & data aman):
+
+- **Database:** [Neon](https://neon.tech) (PostgreSQL gratis permanen — tidak kadaluarsa 30 hari)
+- **Backend:** [Render](https://render.com) (Free Web Service via `render.yaml` / `backend/Dockerfile`)
+- **Frontend:** [Vercel](https://vercel.com) (Hobby Free Plan, `frontend/vercel.json` sudah siap)
+
+### Langkah 1: Push ke GitHub
+1. Buat repository baru di GitHub (misal `mago-monitor`).
+2. Hubungkan dan push:
+   ```bash
+   git remote add origin https://github.com/<username>/mago-monitor.git
+   git push -u origin master
+   ```
+
+### Langkah 2: Buat Database Gratis di Neon
+1. Login ke [neon.tech](https://neon.tech) dan buat project baru (region terdekat: Singapore `ap-southeast-1`).
+2. Salin **Connection String** (dimulai dengan `postgresql://...`). Driver `psycopg` dan normalisasi URL di `backend/app/config.py` sudah otomatis menanganinya.
+
+### Langkah 3: Deploy Backend di Render
+1. Login ke [render.com](https://render.com) → **New** → **Blueprint** (pilih repo `mago-monitor`, otomatis membaca `render.yaml`), atau **New Web Service** dengan Root Directory `backend`.
+2. Isi Environment Variables:
    - `APP_NAME=MAGO-Monitor API`
-   - `DATABASE_URL` (SQLite persisten dengan volume atau PostgreSQL URL dari Railway/Render)
-   - `IOT_API_KEY` (kunci rahasia acak yang sama dengan `secrets.h` di ESP32)
-   - `CORS_ORIGINS=https://<domain-frontend-vercel-anda>`
-3. Pastikan endpoint `/api/health` mengembalikan `{"status": "ok", ...}`.
+   - `DATABASE_URL=<connection string dari Neon>`
+   - `IOT_API_KEY=<otomatis digenerate atau isi kunci rahasia untuk ESP32>`
+   - `CORS_ORIGINS=https://<nama-project-vercel>.vercel.app` (bisa diperbarui setelah Langkah 4)
+3. Cek endpoint `https://<domain-render>.onrender.com/api/health` hingga muncul `{"status":"ok",...}`.
 
-### Frontend (Vercel)
-1. Impor repositori ke Vercel dan atur **Root Directory** ke `frontend`.
-2. Konfigurasi `frontend/vercel.json` sudah otomatis menangani SPA rewrite ke `/index.html`.
-3. Tambahkan environment variable:
-   - `VITE_API_BASE_URL=https://<domain-backend-anda>/api`
-4. Deploy, lalu pastikan domain produksi Vercel sudah ditambahkan ke `CORS_ORIGINS` di backend.
+> **Catatan Free Tier Render:** Layanan akan *sleep* setelah 15 menit tanpa akses (~30–50 detik saat bangun). Jika ESP32 mengirim data tiap beberapa menit, atau menggunakan layanan ping gratis (misal `cron-job.org` ke `/api/health` setiap 10 menit), backend akan tetap responsif.
+
+### Langkah 4: Deploy Frontend di Vercel
+1. Login ke [vercel.com](https://vercel.com) → **Add New Project** → pilih repo `mago-monitor`.
+2. Atur **Root Directory** ke `frontend`.
+3. Tambahkan Environment Variable:
+   - `VITE_API_BASE_URL=https://<domain-render>.onrender.com/api`
+4. Klik **Deploy**.
+5. Setelah dapat URL Vercel (misal `https://mago-monitor.vercel.app`), pastikan URL tersebut sudah dimasukkan ke `CORS_ORIGINS` di Render lalu redeploy/save.
+
+### Langkah 5: Hubungkan ESP32
+Update `firmware/mago_dht22/secrets.h`:
+- `API_URL="https://<domain-render>.onrender.com/api/iot/readings"`
+- `IOT_API_KEY="<nilai sama persis dengan Render>"`

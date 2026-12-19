@@ -11,12 +11,14 @@ class Base(DeclarativeBase):
     pass
 
 
+database_url = settings.normalized_database_url
+
 connect_args: dict[str, object] = {}
-if settings.DATABASE_URL.startswith("sqlite"):
+if database_url.startswith("sqlite"):
     connect_args["check_same_thread"] = False
 
 engine = create_engine(
-    settings.DATABASE_URL,
+    database_url,
     connect_args=connect_args,
     future=True,
 )
@@ -24,7 +26,7 @@ engine = create_engine(
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, _connection_record) -> None:
-    if settings.DATABASE_URL.startswith("sqlite"):
+    if database_url.startswith("sqlite"):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
