@@ -61,10 +61,7 @@ export function DatePickerField({
 
   return (
     <div className="space-y-1.5">
-      <label
-        htmlFor={id}
-        className="block text-sm font-bold text-[#2F473A]"
-      >
+      <label htmlFor={id} className="block text-sm font-bold text-[#2F473A]">
         {label}
       </label>
 
@@ -72,14 +69,14 @@ export function DatePickerField({
         <button
           type="button"
           onClick={handleOpenPicker}
-          className="w-full min-h-[54px] px-4 rounded-[16px] bg-[#F7FAF7] border border-[#C9DDD0] text-base font-bold text-[#102419] flex items-center justify-between gap-2 hover:border-[#6EB88B] hover:bg-[#F2F8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/35 focus-visible:border-[#186F3D] transition cursor-pointer"
+          className="ios-press w-full min-h-[54px] px-4 rounded-[18px] bg-[#F6FAF7] border border-[#CFE0D5] text-base font-bold text-[#0F2418] flex items-center justify-between gap-2 hover:border-[#7AC094] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6B3A]/30 focus-visible:border-[#1E6B3A] cursor-pointer"
         >
           <span className="inline-flex items-baseline gap-2.5 tracking-wide">
             <span className="tabular-nums">{parts.day}</span>
             {parts.month && <span>{parts.month}</span>}
             {parts.year && <span className="tabular-nums">{parts.year}</span>}
           </span>
-          <span className="w-8 h-8 rounded-full bg-[#E5F4EA] text-[#186F3D] inline-flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-full bg-[#E3F3E8] text-[#1E6B3A] inline-flex items-center justify-center shrink-0">
             <Calendar className="w-4 h-4" aria-hidden="true" />
           </span>
         </button>

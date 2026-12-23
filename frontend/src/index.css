@@ -4,32 +4,32 @@
 
 @theme {
   /* Core Neutral & Botanical Surfaces */
-  --color-canvas: #F3F6F3;
+  --color-canvas: #F4F7F4;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #F7FAF7;
+  --color-surface-subtle: #F7FAF8;
   --color-surface-tinted: #EBF5EE;
   --color-border-soft: #DCE7DF;
   --color-border-strong: #C3D8CA;
 
   /* Ink Scale */
-  --color-ink: #102419;
-  --color-ink-secondary: #465E50;
+  --color-ink: #0F2418;
+  --color-ink-secondary: #435D4E;
   --color-ink-muted: #6C8275;
 
   /* Brand Forest Emerald */
-  --color-brand: #186F3D;
-  --color-brand-hover: #135A31;
-  --color-brand-soft: #E5F4EA;
+  --color-brand: #1E6B3A;
+  --color-brand-hover: #16542D;
+  --color-brand-soft: #E3F3E8;
   --color-brand-border: #B8DFC6;
 
-  /* Semantic Status (Colorblind-Safe Okabe-Ito Inspired) */
+  /* Semantic Status (Colorblind-Safe) */
   --color-feed-bg: #FFF5F2;
-  --color-feed-border: #EF9B82;
-  --color-feed-ink: #B93815;
-  --color-feed-accent: #DC4C26;
+  --color-feed-border: #F2B5A4;
+  --color-feed-ink: #C0341E;
+  --color-feed-accent: #DE4A2B;
 
-  --color-harvest-bg: #F7F4FF;
-  --color-harvest-border: #BBA4F9;
+  --color-harvest-bg: #F8F5FF;
+  --color-harvest-border: #C4B0FA;
   --color-harvest-ink: #5B21B6;
   --color-harvest-accent: #7C3AED;
 
@@ -38,11 +38,11 @@
   --color-hatch-ink: #0369A1;
   --color-hatch-accent: #0284C7;
 
-  --color-warn-bg: #FFF8E6;
+  --color-warn-bg: #FFF9EB;
   --color-warn-border: #F2CF78;
   --color-warn-ink: #92400E;
 
-  --color-danger-bg: #FEF1F0;
+  --color-danger-bg: #FEF2F0;
   --color-danger-border: #F5B7B1;
   --color-danger-ink: #B42318;
   --color-danger-accent: #D92D20;
@@ -51,29 +51,39 @@
 @layer base {
   :root {
     color-scheme: light;
-    --bg-main: #F3F6F3;
-    --bg-secondary: #E5F4EA;
+    --bg-main: #F4F7F4;
+    --bg-secondary: #E3F3E8;
     --bg-card: #FFFFFF;
-    --accent-primary: #186F3D;
-    --text-main: #102419;
+    --accent-primary: #1E6B3A;
+    --text-main: #0F2418;
     --status-warning: #D97706;
     --status-danger: #D92D20;
+
+    /* iOS Spring & Easing Curves */
+    --ease-ios-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+    --ease-ios-bounce: cubic-bezier(0.34, 1.54, 0.64, 1);
+    --ease-ios-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-ios-snappy: cubic-bezier(0.2, 0.92, 0.32, 1.12);
   }
 
   html,
   body {
-    background-color: #F3F6F3;
-    color: #102419;
+    background-color: #F4F7F4;
+    color: #0F2418;
     font-family:
       "Plus Jakarta Sans",
-      system-ui,
       -apple-system,
       BlinkMacSystemFont,
+      "SF Pro Display",
+      "SF Pro Text",
+      system-ui,
       "Segoe UI",
       Roboto,
       "Helvetica Neue",
       Arial,
       sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
   }
@@ -91,41 +101,153 @@
   }
 }
 
-@keyframes sheet-enter {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.975);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* ==================== CLEAN iOS SURFACES ==================== */
+
+.ios-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(18, 52, 32, 0.065);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 10px 28px -10px rgba(16, 44, 26, 0.09),
+    0 2px 6px -1px rgba(16, 44, 26, 0.04);
 }
 
-@keyframes backdrop-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.ios-glass-pill {
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 2px rgba(16, 44, 26, 0.045),
+    0 8px 24px -8px rgba(16, 44, 26, 0.09),
+    0 1px 3px rgba(16, 44, 26, 0.04);
 }
 
-@keyframes toast-enter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -14px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
+.ios-dock {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 14px 36px -8px rgba(14, 40, 24, 0.16),
+    0 3px 10px -2px rgba(14, 40, 24, 0.06);
 }
 
-@keyframes filter-card-in {
+/* Crisp, Non-Blurry Modern iOS Metric Card */
+.ios-metric-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(18, 52, 32, 0.07);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 10px 26px -10px rgba(16, 44, 26, 0.1),
+    0 2px 6px -1px rgba(16, 44, 26, 0.045);
+  transition:
+    transform 420ms var(--ease-ios-spring),
+    box-shadow 360ms var(--ease-ios-smooth),
+    border-color 260ms ease;
+}
+
+.ios-metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 16px 32px -10px rgba(16, 44, 26, 0.13),
+    0 4px 10px -2px rgba(16, 44, 26, 0.05);
+}
+
+/* Botanical Soft-Leaf Glass Boks Card */
+.ios-leaf-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(18, 52, 32, 0.045),
+    0 10px 26px -10px rgba(16, 46, 28, 0.12),
+    0 2px 7px -2px rgba(16, 46, 28, 0.055);
+  transition:
+    transform 420ms var(--ease-ios-spring),
+    box-shadow 340ms var(--ease-ios-smooth),
+    border-color 260ms ease;
+}
+
+.ios-leaf-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(24, 96, 52, 0.09),
+    0 18px 34px -10px rgba(16, 46, 28, 0.16),
+    0 4px 12px -2px rgba(16, 46, 28, 0.07);
+}
+
+.ios-leaf-card:active {
+  transform: scale(0.968);
+  transition-duration: 140ms;
+}
+
+.ios-leaf-card-feed {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(214, 72, 42, 0.11),
+    0 10px 26px -10px rgba(185, 56, 21, 0.14),
+    0 2px 7px -2px rgba(185, 56, 21, 0.06);
+}
+
+.ios-leaf-card-feed:hover {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(214, 72, 42, 0.2),
+    0 18px 34px -10px rgba(185, 56, 21, 0.19),
+    0 4px 12px -2px rgba(185, 56, 21, 0.08);
+}
+
+.ios-leaf-card-harvest {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(124, 58, 237, 0.13),
+    0 10px 26px -10px rgba(109, 40, 217, 0.15),
+    0 2px 7px -2px rgba(109, 40, 217, 0.06);
+}
+
+.ios-leaf-card-harvest:hover {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(124, 58, 237, 0.22),
+    0 18px 34px -10px rgba(109, 40, 217, 0.2),
+    0 4px 12px -2px rgba(109, 40, 217, 0.08);
+}
+
+/* Tactile Springy Press Interaction */
+.ios-press {
+  transition:
+    transform 400ms var(--ease-ios-spring),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 260ms var(--ease-ios-smooth),
+    color 200ms ease;
+}
+
+.ios-press:hover {
+  transform: translateY(-1px);
+}
+
+.ios-press:active {
+  transform: scale(0.95);
+  transition-duration: 120ms;
+}
+
+/* ==================== SMOOTH & BOUNCY iOS ANIMATIONS ==================== */
+
+@keyframes ios-page-in {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.965);
+    transform: translateY(10px) scale(0.99);
   }
   100% {
     opacity: 1;
@@ -133,53 +255,169 @@
   }
 }
 
+@keyframes ios-sheet-spring {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.96);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ios-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ios-toast-spring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -22px) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, 3px) scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes ios-card-bounce {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ios-popover-spring {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ios-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ios-bar-grow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ios-float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3.5px);
+  }
+}
+
+.animate-page-in {
+  animation: ios-page-in 420ms var(--ease-ios-smooth) backwards;
+}
+
 .animate-sheet-enter {
-  animation: sheet-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ios-sheet-spring 460ms var(--ease-ios-smooth) both;
   will-change: transform, opacity;
 }
 
 .animate-backdrop-enter {
-  animation: backdrop-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ios-backdrop-in 260ms var(--ease-ios-smooth) both;
 }
 
 .animate-toast-enter {
-  animation: toast-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ios-toast-spring 440ms var(--ease-ios-smooth) both;
   will-change: transform, opacity;
 }
 
 .animate-filter-card {
-  animation: filter-card-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ios-card-bounce 520ms var(--ease-ios-smooth) both;
   will-change: transform, opacity;
 }
 
-.metric-card {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
+.animate-popover-spring {
+  animation: ios-popover-spring 340ms var(--ease-ios-smooth) both;
+  transform-origin: top center;
+  will-change: transform, opacity;
 }
 
-.metric-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 1) 15%,
-      rgba(255, 255, 255, 0.75) 48%,
-      rgba(255, 255, 255, 0.12) 100%
-    ),
-    var(--metric-bg) no-repeat right bottom / 62% auto;
-  filter: blur(0.8px);
+.animate-badge-pop {
+  animation: ios-badge-pop 460ms var(--ease-ios-smooth) both;
+  will-change: transform, opacity;
+}
+
+.animate-bar-grow {
+  animation: ios-bar-grow 680ms var(--ease-ios-smooth) both;
+  transform-origin: left center;
+}
+
+.animate-float-gentle {
+  animation: ios-float-gentle 4.8s ease-in-out infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-page-in,
   .animate-sheet-enter,
   .animate-backdrop-enter,
   .animate-toast-enter,
-  .animate-filter-card {
+  .animate-filter-card,
+  .animate-popover-spring,
+  .animate-badge-pop,
+  .animate-bar-grow,
+  .animate-float-gentle {
     animation: none;
+  }
+
+  .ios-leaf-card,
+  .ios-metric-card,
+  .ios-press {
+    transition: none;
   }
 }

@@ -36,20 +36,24 @@ export function App() {
       onRefresh={handleHeaderRefresh}
     >
       {activeTab === "home" && (
-        <HomePage
-          refreshSignal={refreshSignal}
-          onStatusChange={setSensorOnline}
-          onRefreshingChange={setIsRefreshing}
-          onGoToHarvest={handleGoToHarvest}
-        />
+        <div key="tab-home" className="animate-page-in">
+          <HomePage
+            refreshSignal={refreshSignal}
+            onStatusChange={setSensorOnline}
+            onRefreshingChange={setIsRefreshing}
+            onGoToHarvest={handleGoToHarvest}
+          />
+        </div>
       )}
 
       {activeTab === "harvest" && (
-        <HarvestPage
-          refreshSignal={refreshSignal}
-          initialBatchId={harvestBatchId}
-          onRefreshingChange={setIsRefreshing}
-        />
+        <div key="tab-harvest" className="animate-page-in">
+          <HarvestPage
+            refreshSignal={refreshSignal}
+            initialBatchId={harvestBatchId}
+            onRefreshingChange={setIsRefreshing}
+          />
+        </div>
       )}
     </Layout>
   );
