@@ -47,3 +47,23 @@ Firmware ini dirancang untuk mengirimkan data **Suhu (°C)** dan **Kelembapan (%
    - `[DHT22] Suhu: 28.4 C | Kelembapan: 65.2 %`
    - `[HTTP] Status: 201 | Respons: {"reading":...}`
 6. Jika status `401`, periksa kembali kesesuaian `IOT_API_KEY`. Jika `DHT22` menampilkan `NaN`, periksa kabel `GPIO 4`, `3.3V`, `GND`, dan resistor pull-up 10kΩ.
+
+---
+
+# Varian Sensor DHT21 (AM2301) — `firmware/mago_dht21/`
+
+DHT21/AM2301 memakai protokol 1-wire yang sama dengan DHT22, jadi library dan alur kerjanya identik. Bedanya hanya `#define DHT_TYPE DHT21` di sketch.
+
+- **Endpoint server sama:** data dikirim ke `POST /api/iot/dht22` dengan header `X-API-Key`. Endpoint ini menerima `device_id`, `temperature_c`, `humidity_pct` tanpa peduli jenis sensor, jadi **backend tidak perlu diubah**. Data DHT21 langsung tampil di halaman Monitor.
+- **Wiring DHT21 (kabel bawaan AM2301):** merah → **3.3V**, kuning → **GPIO 4** (DATA), hitam → **GND**. AM2301 umumnya sudah punya pull-up internal; jika pembacaan sering `NaN`, tambahkan resistor 4.7kΩ–10kΩ antara DATA dan 3.3V. Jika kabelnya panjang (>3 m), beri catu 5V ke VCC dan tetap pasang pull-up ke **3.3V**.
+- **Konfigurasi:** salin `firmware/mago_dht21/secrets.h.example` menjadi `secrets.h`, isi `WIFI_SSID`, `WIFI_PASSWORD`, `API_URL`, dan `IOT_API_KEY`. `DEVICE_ID` default `"esp32-cibunian-dht21-01"` supaya bisa dibedakan dari perangkat DHT22.
+- **Upload:** buka `firmware/mago_dht21/mago_dht21.ino` di Arduino IDE, lalu ikuti langkah 4 di atas. Log Serial akan menampilkan `[DHT21] Suhu: ... | Kelembapan: ...` dan `[HTTP] Status: 201`.
+
+Uji endpoint dari laptop tanpa ESP32:
+
+```bash
+curl -X POST http://localhost:8000/api/iot/dht22 \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: ganti-dengan-key-rahasia-esp32" \
+  -d '{"device_id":"esp32-cibunian-dht21-01","temperature_c":28.4,"humidity_pct":65.2}'
+```
