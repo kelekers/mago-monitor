@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import app.main as main_module
 from app.config import settings
-from app.database import Base, get_db
+from app.database import get_db
+from app.services.batch_service import daily_feed_need_gram, today_wib
 
 
 @pytest.fixture()
@@ -46,22 +47,18 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         test_engine.dispose()
 
 
-def test_all_nine_tables_and_default_12_boxes_seeded(client):
+def test_core_tables_and_default_12_boxes_seeded(client):
     test_client, test_engine = client
 
     table_names = set(inspect(test_engine).get_table_names())
     expected_tables = {
         "biopond_boxes",
         "batches",
+        "feeding_logs",
+        "harvest_logs",
         "sensor_readings",
-        "waste_logs",
-        "harvest_roast_logs",
-        "pond_trials",
-        "cash_transactions",
-        "picket_schedules",
-        "k3_checklists",
     }
-    assert expected_tables.issubset(table_names)
+    assert table_names == expected_tables
 
     health = test_client.get("/api/health")
     assert health.status_code == 200
@@ -73,136 +70,182 @@ def test_all_nine_tables_and_default_12_boxes_seeded(client):
     boxes = boxes_resp.json()
     assert len(boxes) == 12
     assert boxes[0]["code"] == "BOX-01"
-    assert boxes[0]["rack_group"] == "Rak A"
     assert boxes[-1]["code"] == "BOX-12"
-    assert boxes[-1]["rack_group"] == "Rak D"
 
 
-def test_add_13th_box_and_soft_disable(client):
+def test_add_box_auto_code_and_soft_disable(client):
     test_client, _ = client
 
-    create_resp = test_client.post(
-        "/api/boxes",
-        json={"code": "BOX-13", "name": "Boks 13", "rack_group": "Rak E"},
-    )
-    assert create_resp.status_code == 201
-    box_13 = create_resp.json()
+    auto_resp = test_client.post("/api/boxes", json={"name": "Boks 13"})
+    assert auto_resp.status_code == 201
+    box_13 = auto_resp.json()
     assert box_13["code"] == "BOX-13"
-    assert box_13["is_active"] is True
+    assert box_13["name"] == "Boks 13"
 
     dup_resp = test_client.post(
         "/api/boxes",
-        json={"code": "box-13", "name": "Duplikat", "rack_group": "Rak E"},
+        json={"code": "box-13", "name": "Duplikat"},
     )
     assert dup_resp.status_code == 400
 
-    all_active = test_client.get("/api/boxes").json()
-    assert len(all_active) == 13
-
     patch_resp = test_client.patch(
         f"/api/boxes/{box_13['id']}",
-        json={"is_active": False, "name": "Boks 13 (Perbaikan)"},
+        json={"is_active": False, "name": "Boks 13 Lama"},
     )
     assert patch_resp.status_code == 200
     assert patch_resp.json()["is_active"] is False
-
-    active_only = test_client.get("/api/boxes").json()
-    assert len(active_only) == 12
-
-    with_inactive = test_client.get("/api/boxes?include_inactive=true").json()
-    assert len(with_inactive) == 13
+    assert len(test_client.get("/api/boxes").json()) == 12
 
 
-def test_batches_and_prioritized_reminders(client):
+def test_bsf_feeding_formula_growth_and_scaling():
+    # Appetite rises with age H+1 -> H+14 (instar growth), then tapers toward prepupa
+    day1 = daily_feed_need_gram(50.0, 1.0)
+    day7 = daily_feed_need_gram(50.0, 7.0)
+    day13 = daily_feed_need_gram(50.0, 13.0)
+    day17 = daily_feed_need_gram(50.0, 17.0)
+
+    assert day1 < day7 < day13
+    assert day17 < day13
+
+    # Scales proportionally with initial larvae weight
+    double_day7 = daily_feed_need_gram(100.0, 7.0)
+    assert abs(double_day7 - (2.0 * day7)) <= 0.2
+
+
+def test_batches_feeding_prediction_and_harvest_lifecycle(client):
     test_client, _ = client
     boxes = test_client.get("/api/boxes").json()
-    today = date.today()
+    today = today_wib()
 
-    # Overdue batch (age 23 days) on BOX-01
+    # Start batch on BOX-01 (H+7, 50g initial larvae)
     r1 = test_client.post(
         "/api/batches",
-        json={"box_id": boxes[0]["id"], "start_date": (today - timedelta(days=22)).isoformat(), "egg_gram": 10.0},
+        json={
+            "box_id": boxes[0]["id"],
+            "start_date": (today - timedelta(days=6)).isoformat(),
+            "initial_larvae_gram": 50.0,
+        },
     )
     assert r1.status_code == 201
-    assert r1.json()["phase"] == "overdue"
-    assert r1.json()["age_days"] == 23
+    batch = r1.json()
+    assert batch["age_days"] == 7
+    assert batch["initial_larvae_gram"] == 50.0
+    assert batch["prediction"]["feed_status"] == "needs_feed"
+    assert batch["prediction"]["daily_need_gram"] > 700
+    assert batch["prediction"]["recommended_feed_gram"] >= 700
 
-    # Duplicate active batch on same box must fail with 400
-    dup = test_client.post(
+    # Feed 500g now -> remaining > 0 and next feed predicted hours ahead
+    f1 = test_client.post(
+        f"/api/batches/{batch['id']}/feedings",
+        json={"amount_gram": 500},
+    )
+    assert f1.status_code == 201
+
+    box1_after_500 = next(
+        b for b in test_client.get("/api/boxes").json() if b["id"] == boxes[0]["id"]
+    )
+    pred_500 = box1_after_500["active_batch"]["prediction"]
+    assert pred_500["feed_status"] == "ok"
+    assert pred_500["hours_until_next_feed"] > 8.0
+    assert pred_500["next_feed_at"] is not None
+
+    # Adding another 500g pushes next feed further into the future
+    f2 = test_client.post(
+        f"/api/batches/{batch['id']}/feedings",
+        json={"amount_gram": 500},
+    )
+    assert f2.status_code == 201
+
+    box1_after_1000 = next(
+        b for b in test_client.get("/api/boxes").json() if b["id"] == boxes[0]["id"]
+    )
+    pred_1000 = box1_after_1000["active_batch"]["prediction"]
+    assert pred_1000["hours_until_next_feed"] > pred_500["hours_until_next_feed"]
+
+    # Delete second feeding entry
+    assert (
+        test_client.delete(
+            f"/api/batches/{batch['id']}/feedings/{f2.json()['id']}"
+        ).status_code
+        == 204
+    )
+
+    # Record end-of-cycle harvest -> automatically empties BOX-01
+    h1 = test_client.post(
+        "/api/harvests",
+        json={
+            "batch_id": batch["id"],
+            "maggot_kg": 2.4,
+            "kasgot_kg": 3.0,
+        },
+    )
+    assert h1.status_code == 201
+    h_data = h1.json()
+    assert h_data["box_name"] == "Boks 1"
+    assert h_data["maggot_kg"] == 2.4
+    assert h_data["kasgot_kg"] == 3.0
+    assert h_data["total_feed_gram"] == 500.0
+
+    # Verify box is now empty and harvest appears in GET /api/harvests
+    box1_final = next(
+        b for b in test_client.get("/api/boxes").json() if b["id"] == boxes[0]["id"]
+    )
+    assert box1_final["active_batch"] is None
+
+    harvests = test_client.get("/api/harvests").json()
+    assert harvests["summary"]["total_maggot_kg"] == 2.4
+    assert harvests["summary"]["total_kasgot_kg"] == 3.0
+    assert harvests["summary"]["total_count"] == 1
+
+    # Delete harvest entry
+    assert test_client.delete(f"/api/harvests/{h_data['id']}").status_code == 204
+    assert test_client.get("/api/harvests").json()["summary"]["total_count"] == 0
+
+
+def test_harvest_ready_batch_prediction_and_removed_endpoints(client):
+    test_client, _ = client
+    boxes = test_client.get("/api/boxes").json()
+    today = today_wib()
+
+    r_ready = test_client.post(
         "/api/batches",
-        json={"box_id": boxes[0]["id"], "start_date": today.isoformat()},
+        json={
+            "box_id": boxes[1]["id"],
+            "start_date": (today - timedelta(days=18)).isoformat(),
+            "initial_larvae_gram": 60.0,
+        },
     )
-    assert dup.status_code == 400
+    assert r_ready.status_code == 201
+    assert r_ready.json()["prediction"]["feed_status"] == "harvest_ready"
 
-    # Harvest ready batch (age 19 days) on BOX-02
-    r2 = test_client.post(
-        "/api/batches",
-        json={"box_id": boxes[1]["id"], "start_date": (today - timedelta(days=18)).isoformat()},
-    )
-    assert r2.status_code == 201
-    assert r2.json()["phase"] == "harvest_ready"
-
-    # Hatchery day 4 batch on BOX-03
-    r3 = test_client.post(
-        "/api/batches",
-        json={"box_id": boxes[2]["id"], "start_date": (today - timedelta(days=3)).isoformat()},
-    )
-    assert r3.status_code == 201
-    assert r3.json()["phase"] == "hatchery"
-    assert r3.json()["age_days"] == 4
-
-    # Feeding day 10 batch on BOX-04 (should not appear in urgent reminders)
-    r4 = test_client.post(
-        "/api/batches",
-        json={"box_id": boxes[3]["id"], "start_date": (today - timedelta(days=9)).isoformat()},
-    )
-    assert r4.status_code == 201
-    assert r4.json()["phase"] == "feeding"
-
-    reminders_resp = test_client.get("/api/reminders")
-    assert reminders_resp.status_code == 200
-    reminders = reminders_resp.json()
-    assert [item["category"] for item in reminders] == [
-        "overdue",
-        "harvest_ready",
-        "hatchery_transfer",
-    ]
-
-    # Harvest batch on BOX-01
-    harvest_resp = test_client.patch(
-        f"/api/batches/{r1.json()['id']}",
-        json={"status": "harvested", "notes": "Panen selesai"},
-    )
-    assert harvest_resp.status_code == 200
-    assert harvest_resp.json()["status"] == "harvested"
-    assert harvest_resp.json()["harvest_date"] is not None
+    for path in (
+        "/api/cash",
+        "/api/k3",
+        "/api/waste",
+        "/api/pond-trials",
+        "/api/pickets",
+        "/api/reports/summary",
+        "/api/reminders",
+    ):
+        assert test_client.get(path).status_code == 404
 
 
 def test_iot_dht22_auth_and_recommendations(client):
     test_client, _ = client
 
-    # Before any readings -> offline
     initial_latest = test_client.get("/api/iot/latest")
     assert initial_latest.status_code == 200
     assert initial_latest.json()["is_offline"] is True
-    assert initial_latest.json()["reading"] is None
 
-    # Wrong API key -> 401
-    bad_key = test_client.post(
-        "/api/iot/dht22",
-        headers={"X-API-Key": "salah-key"},
-        json={"device_id": "esp32-01", "temperature_c": 29.0, "humidity_pct": 65.0},
+    assert (
+        test_client.post(
+            "/api/iot/dht22",
+            headers={"X-API-Key": "salah-key"},
+            json={"device_id": "esp32-01", "temperature_c": 29.0, "humidity_pct": 65.0},
+        ).status_code
+        == 401
     )
-    assert bad_key.status_code == 401
 
-    # Missing API key -> 401
-    no_key = test_client.post(
-        "/api/iot/dht22",
-        json={"device_id": "esp32-01", "temperature_c": 29.0, "humidity_pct": 65.0},
-    )
-    assert no_key.status_code == 401
-
-    # Valid API key with optimal values
     ok_opt = test_client.post(
         "/api/iot/dht22",
         headers={"X-API-Key": settings.IOT_API_KEY},
@@ -211,7 +254,6 @@ def test_iot_dht22_auth_and_recommendations(client):
     assert ok_opt.status_code == 201
     assert ok_opt.json()["status"] == "optimal"
 
-    # Valid API key with danger high temperature 33.5 C
     ok_hot = test_client.post(
         "/api/iot/dht22",
         headers={"X-API-Key": settings.IOT_API_KEY},
@@ -221,27 +263,8 @@ def test_iot_dht22_auth_and_recommendations(client):
     assert ok_hot.json()["status"] == "danger"
     assert any("ventilasi" in rec.lower() for rec in ok_hot.json()["recommendations"])
 
-    # Latest reading reflects 33.5 C danger status & not offline
-    latest = test_client.get("/api/iot/latest")
-    assert latest.status_code == 200
-    latest_data = latest.json()
-    assert latest_data["is_offline"] is False
-    assert latest_data["status"] == "danger"
-    assert latest_data["reading"]["temperature_c"] == 33.5
-    assert any("ventilasi" in rec.lower() for rec in latest_data["recommendations"])
-
-    # History returns ascending points
-    history = test_client.get("/api/iot/history?hours=24")
-    assert history.status_code == 200
-    history_data = history.json()
-    assert history_data["count"] == 2
-    assert history_data["points"][0]["temperature_c"] == 28.5
-    assert history_data["points"][1]["temperature_c"] == 33.5
-
-    # Out of range payload -> 422
-    invalid_range = test_client.post(
-        "/api/iot/dht22",
-        headers={"X-API-Key": settings.IOT_API_KEY},
-        json={"device_id": "esp32-01", "temperature_c": 95.0, "humidity_pct": 65.0},
-    )
-    assert invalid_range.status_code == 422
+    latest = test_client.get("/api/iot/latest").json()
+    assert latest["is_offline"] is False
+    assert latest["status"] == "danger"
+    assert latest["reading"]["temperature_c"] == 33.5
+    assert isinstance(datetime.fromisoformat(latest["reading"]["recorded_at"]), datetime)

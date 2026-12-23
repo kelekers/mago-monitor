@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -31,6 +31,16 @@ def _set_sqlite_pragma(dbapi_connection, _connection_record) -> None:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+
+
+def ensure_schema_columns(target_engine: Engine) -> None:
+    """Safely add newly introduced columns on existing SQLite/PostgreSQL databases."""
+    inspector = inspect(target_engine)
+    if "batches" in inspector.get_table_names():
+        existing_cols = {col["name"] for col in inspector.get_columns("batches")}
+        if "initial_larvae_gram" not in existing_cols:
+            with target_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE batches ADD COLUMN initial_larvae_gram FLOAT"))
 
 
 SessionLocal = sessionmaker(

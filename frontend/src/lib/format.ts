@@ -1,18 +1,21 @@
-const rupiahNumberFormatter = new Intl.NumberFormat("id-ID", {
-  maximumFractionDigits: 0,
+import type { FeedingPrediction } from "../types/api";
+
+const gramFormatter = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
 });
 
-export function formatRupiah(value: number): string {
-  const rounded = Math.round(value);
-  const absFormatted = rupiahNumberFormatter.format(Math.abs(rounded));
-  return rounded < 0 ? `-Rp ${absFormatted}` : `Rp ${absFormatted}`;
+const kgFormatter = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+export function formatGram(grams: number): string {
+  return `${gramFormatter.format(grams)} g`;
 }
 
-export function formatDecimal(value: number, maxFractionDigits = 1): string {
-  return new Intl.NumberFormat("id-ID", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maxFractionDigits,
-  }).format(value);
+export function formatKg(kg: number): string {
+  return `${kgFormatter.format(kg)} kg`;
 }
 
 export function getTodayWibIso(): string {
@@ -28,24 +31,45 @@ export function getTodayWibIso(): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatDateId(isoDate: string): string {
+export function formatShortDateId(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   const dt = new Date(Date.UTC(y, m - 1, d));
   return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
-    year: "numeric",
     timeZone: "UTC",
   }).format(dt);
 }
 
-export function addDaysIso(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  if (!y || !m || !d) return isoDate;
-  const dt = new Date(Date.UTC(y, m - 1, d + days));
-  const year = dt.getUTCFullYear();
-  const month = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(dt.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+/**
+ * Short 1-2 word Indonesian label for next feeding time.
+ */
+export function formatNextFeedShort(prediction: FeedingPrediction): string {
+  switch (prediction.feed_status) {
+    case "harvest_ready":
+      return "Panen!";
+    case "no_weight":
+      return "Isi larva";
+    case "needs_feed":
+      return "Sekarang";
+    case "soon":
+    case "ok": {
+      const hrs = prediction.hours_until_next_feed ?? 0;
+      if (hrs < 1) return "< 1 jam";
+      if (hrs < 24) return `${Math.round(hrs)} jam`;
+      const days = Math.round(hrs / 24);
+      if (days === 1) return "Besok";
+      return `${days} hari`;
+    }
+  }
+}
+
+/**
+ * Client-side preview of H+1 daily feed need matching backend formula.
+ */
+export function estimateDayOneFeedGram(initialLarvaeGram: number): number {
+  if (!Number.isFinite(initialLarvaeGram) || initialLarvaeGram <= 0) return 0;
+  const raw = (initialLarvaeGram * 250 * 11.27) / 1000;
+  return Math.max(50, Math.round(raw / 50) * 50);
 }

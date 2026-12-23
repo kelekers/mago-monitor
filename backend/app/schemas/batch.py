@@ -1,10 +1,11 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 BatchStatus = Literal["active", "harvested", "cancelled"]
 BatchPhase = Literal["hatchery", "feeding", "harvest_ready", "overdue"]
+FeedStatus = Literal["needs_feed", "soon", "ok", "harvest_ready", "no_weight"]
 
 
 class BatchBoxInfo(BaseModel):
@@ -17,17 +18,25 @@ class BatchBoxInfo(BaseModel):
     is_active: bool
 
 
+class FeedingPredictionSchema(BaseModel):
+    daily_need_gram: float | None = None
+    recommended_feed_gram: float | None = None
+    remaining_feed_gram: float | None = None
+    hours_until_next_feed: float | None = None
+    next_feed_at: datetime | None = None
+    feed_status: FeedStatus
+
+
 class BatchCreate(BaseModel):
     box_id: int = Field(..., gt=0)
     start_date: date | None = None
-    egg_gram: float | None = Field(default=None, ge=0)
-    notes: str | None = None
+    initial_larvae_gram: float = Field(..., gt=0, le=5000, examples=[50.0])
 
 
 class BatchUpdate(BaseModel):
     status: Literal["harvested", "cancelled"] | None = None
     harvest_date: date | None = None
-    notes: str | None = None
+    initial_larvae_gram: float | None = Field(default=None, gt=0, le=5000)
 
 
 class BatchResponse(BaseModel):
@@ -37,35 +46,36 @@ class BatchResponse(BaseModel):
     box_id: int
     box: BatchBoxInfo
     start_date: date
-    egg_gram: float | None
+    initial_larvae_gram: float | None = None
     status: BatchStatus
     harvest_date: date | None
-    notes: str | None
     age_days: int
     phase: BatchPhase
-    reminder_text: str
+    total_feed_gram: float = 0.0
+    today_feed_gram: float = 0.0
+    last_feed_gram: float | None = None
+    last_fed_at: datetime | None = None
+    feed_count: int = 0
+    prediction: FeedingPredictionSchema
 
 
-ReminderCategory = Literal[
-    "overdue",
-    "harvest_ready",
-    "hatchery_transfer",
-    "kasgot_maturation",
-]
-ReminderPhase = Literal["hatchery", "feeding", "harvest_ready", "overdue", "kasgot"]
+class FeedingLogCreate(BaseModel):
+    amount_gram: float = Field(..., gt=0, le=50000, examples=[500.0])
+    feed_date: date | None = None
 
 
-class ReminderItem(BaseModel):
-    priority: int
-    severity: Literal["danger", "warning", "info"]
-    category: ReminderCategory
+class FeedingLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     batch_id: int
-    box_id: int
-    box_code: str
-    box_name: str
-    rack_group: str
-    start_date: date
-    age_days: int
-    phase: ReminderPhase
-    reminder_text: str
-    kasgot_ready_date: date | None = None
+    feed_date: date
+    amount_gram: float
+    created_at: datetime
+
+
+class FeedingListResponse(BaseModel):
+    batch_id: int
+    total_feed_gram: float
+    today_feed_gram: float
+    items: list[FeedingLogResponse]

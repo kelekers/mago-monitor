@@ -1,13 +1,36 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models.biopond import BiopondBox
+from app.models.biopond import Batch, BiopondBox
 from app.schemas.box import ActiveBatchSummary, BoxCreate, BoxResponse, BoxUpdate
-from app.services.batch_service import calculate_batch_cycle
+from app.services.batch_service import (
+    calculate_batch_cycle,
+    predict_feeding_schedule,
+    summarize_feedings,
+)
 
 router = APIRouter(prefix="/boxes", tags=["Boxes"])
+
+
+def _generate_next_box_code(db: Session) -> str:
+    codes = list(db.scalars(select(BiopondBox.code)).all())
+    existing_set = {code.upper() for code in codes}
+    max_num = len(codes)
+    for code in existing_set:
+        match = re.search(r"(\d+)$", code)
+        if match:
+            max_num = max(max_num, int(match.group(1)))
+
+    candidate_num = max_num + 1
+    while True:
+        candidate = f"BOX-{candidate_num:02d}"
+        if candidate not in existing_set:
+            return candidate
+        candidate_num += 1
 
 
 def _to_box_response(box: BiopondBox) -> BoxResponse:
@@ -15,14 +38,24 @@ def _to_box_response(box: BiopondBox) -> BoxResponse:
     summary: ActiveBatchSummary | None = None
     if active_batch is not None:
         cycle = calculate_batch_cycle(active_batch.start_date)
+        feed_summary = summarize_feedings(active_batch.feeding_logs)
+        prediction = predict_feeding_schedule(
+            start_date=active_batch.start_date,
+            initial_larvae_gram=active_batch.initial_larvae_gram,
+            logs=active_batch.feeding_logs,
+        )
         summary = ActiveBatchSummary(
             batch_id=active_batch.id,
             start_date=active_batch.start_date,
-            egg_gram=active_batch.egg_gram,
-            notes=active_batch.notes,
+            initial_larvae_gram=active_batch.initial_larvae_gram,
             age_days=cycle.age_days,
             phase=cycle.phase,
-            reminder_text=cycle.reminder_text,
+            total_feed_gram=feed_summary.total_feed_gram,
+            today_feed_gram=feed_summary.today_feed_gram,
+            last_feed_gram=feed_summary.last_feed_gram,
+            last_fed_at=feed_summary.last_fed_at,
+            feed_count=feed_summary.feed_count,
+            prediction=prediction,
         )
 
     return BoxResponse(
@@ -41,7 +74,11 @@ def list_boxes(
     include_inactive: bool = Query(default=False),
     db: Session = Depends(get_db),
 ) -> list[BoxResponse]:
-    stmt = select(BiopondBox).options(selectinload(BiopondBox.batches)).order_by(BiopondBox.id.asc())
+    stmt = (
+        select(BiopondBox)
+        .options(selectinload(BiopondBox.batches).selectinload(Batch.feeding_logs))
+        .order_by(BiopondBox.id.asc())
+    )
     if not include_inactive:
         stmt = stmt.where(BiopondBox.is_active.is_(True))
 
@@ -54,7 +91,11 @@ def create_box(
     payload: BoxCreate,
     db: Session = Depends(get_db),
 ) -> BoxResponse:
-    normalized_code = payload.code.strip().upper()
+    normalized_code = (
+        payload.code.strip().upper()
+        if payload.code and payload.code.strip()
+        else _generate_next_box_code(db)
+    )
     existing = db.scalar(select(BiopondBox).where(BiopondBox.code == normalized_code))
     if existing is not None:
         raise HTTPException(
@@ -65,7 +106,7 @@ def create_box(
     box = BiopondBox(
         code=normalized_code,
         name=payload.name.strip(),
-        rack_group=payload.rack_group.strip(),
+        rack_group=payload.rack_group.strip() or "Umum",
         is_active=payload.is_active,
     )
     db.add(box)
@@ -90,7 +131,7 @@ def update_box(
 ) -> BoxResponse:
     stmt = (
         select(BiopondBox)
-        .options(selectinload(BiopondBox.batches))
+        .options(selectinload(BiopondBox.batches).selectinload(Batch.feeding_logs))
         .where(BiopondBox.id == box_id)
     )
     box = db.scalar(stmt)

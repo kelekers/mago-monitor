@@ -1,4 +1,4 @@
-r"""Seed realistic sample data for documentation/demo screenshots.
+r"""Seed realistic sample data for development and demo.
 
 Usage (PowerShell):
   $env:DATABASE_URL="postgresql://..."
@@ -11,16 +11,8 @@ import math
 from sqlalchemy import select
 
 import app.models  # noqa: F401
-from app.database import Base, SessionLocal, engine
-from app.models.biopond import Batch, BiopondBox
-from app.models.operations import (
-    CashTransaction,
-    HarvestRoastLog,
-    K3Checklist,
-    PicketSchedule,
-    PondTrial,
-    WasteLog,
-)
+from app.database import Base, SessionLocal, engine, ensure_schema_columns
+from app.models.biopond import Batch, BiopondBox, FeedingLog, HarvestLog
 from app.models.sensor import SensorReading
 from app.services.seeder import seed_default_boxes
 
@@ -33,6 +25,7 @@ def today_wib() -> date:
 
 def main() -> None:
     Base.metadata.create_all(bind=engine)
+    ensure_schema_columns(engine)
     db = SessionLocal()
     try:
         seed_default_boxes(db)
@@ -41,19 +34,19 @@ def main() -> None:
         today = today_wib()
         now_utc = datetime.now(timezone.utc)
 
-        # 1. Sensor readings (last 24 hours, every 1 hour, latest ~2 min ago = Online!)
+        # 1. Sensor readings (latest ~2 min ago = Online & Aman)
         existing_sensor = db.scalar(select(SensorReading.id).limit(1))
         if existing_sensor is None:
-            for i in range(24, -1, -1):
+            for i in range(6, -1, -1):
                 ts = now_utc - timedelta(hours=i)
                 if i == 0:
                     ts = now_utc - timedelta(minutes=2)
                     temp = 28.5
                     hum = 65.0
                 else:
-                    phase = (24 - i) / 24.0 * 2.0 * math.pi
-                    temp = round(28.6 + 1.2 * math.sin(phase - 0.6), 1)
-                    hum = round(65.5 - 3.2 * math.sin(phase - 0.6), 1)
+                    phase = (6 - i) / 6.0 * math.pi
+                    temp = round(28.4 + 0.8 * math.sin(phase), 1)
+                    hum = round(65.5 - 2.0 * math.sin(phase), 1)
                 db.add(
                     SensorReading(
                         device_id="ESP32-DHT22-01",
@@ -62,247 +55,100 @@ def main() -> None:
                         recorded_at=ts,
                     )
                 )
-            print("Seeded 25 sensor readings (latest: 28.5°C, 65.0%, Online).")
+            print("Seeded sensor readings (latest: 28.5 C, 65.0%, Online).")
         else:
             print("Sensor readings already exist; skipping.")
 
-        # 2. Batches (colorful mix of hatchery, feeding, harvest_ready, harvested)
+        # 2. Active batches with initial_larvae_gram + varied feeding times
         existing_batch = db.scalar(select(Batch.id).limit(1))
-        harvested_batch_1 = None
-        harvested_batch_2 = None
+        harvested_batches: list[tuple[Batch, float, float]] = []
         if existing_batch is None:
-            # Active boxes: 1..8 (days inclusive: age_days = (today - start_date).days + 1)
-            active_specs = [
-                ("BOX-01", 3, 3.0, "Fase tetas, media lembut"),
-                ("BOX-02", 7, 4.0, "Pakan sayur RUNA"),
-                ("BOX-03", 12, 5.0, "Pertumbuhan aktif"),
-                ("BOX-04", 18, 5.0, "Siap panen minggu ini"),
-                ("BOX-05", 21, 5.0, "Panen puncak protein hari ini"),
-                ("BOX-06", 1, 3.0, "Baru masuk telur BSF"),
-                ("BOX-07", 10, 4.0, "Pakan campuran MBG"),
-                ("BOX-08", 15, 5.0, "Larva sudah besar"),
+            # (box_code, age_days, initial_larvae_gram, feeds: list[(hours_ago, amount_gram)])
+            active_specs: list[tuple[str, int, float, list[tuple[float, float]]]] = [
+                # Recently fed: ok for several hours
+                ("BOX-01", 3, 50.0, [(2.0, 300.0)]),
+                # Fed 3 hours ago with 750g on H+7 (~910g/day) -> ~16 hours remaining
+                ("BOX-02", 7, 50.0, [(26.0, 600.0), (3.0, 750.0)]),
+                # Fed yesterday morning -> depleted, needs_feed now!
+                ("BOX-03", 11, 50.0, [(30.0, 1000.0)]),
+                # Harvest ready (H+18)
+                ("BOX-04", 18, 50.0, [(48.0, 1200.0), (24.0, 800.0)]),
+                # Harvest ready (H+21)
+                ("BOX-05", 21, 75.0, [(72.0, 1500.0), (48.0, 1000.0)]),
+                # Brand new H+1, not fed yet -> needs_feed!
+                ("BOX-06", 1, 40.0, []),
+                # H+10, fed 1 hour ago with 1500g -> Besok!
+                ("BOX-07", 10, 50.0, [(24.0, 1200.0), (1.0, 1500.0)]),
+                # H+14 peak appetite, fed 22h ago with 1000g -> depleted, needs_feed!
+                ("BOX-08", 14, 50.0, [(22.0, 1000.0)]),
             ]
-            for code, age_days, egg_g, note in active_specs:
+            for code, age_days, init_gram, feeds in active_specs:
                 box = box_by_code.get(code)
-                if box:
+                if not box:
+                    continue
+                batch = Batch(
+                    box_id=box.id,
+                    start_date=today - timedelta(days=age_days - 1),
+                    initial_larvae_gram=init_gram,
+                    status="active",
+                )
+                db.add(batch)
+                db.flush()
+                for hours_ago, grams in feeds:
+                    feed_ts = now_utc - timedelta(hours=hours_ago)
                     db.add(
-                        Batch(
-                            box_id=box.id,
-                            start_date=today - timedelta(days=age_days - 1),
-                            egg_gram=egg_g,
-                            status="active",
-                            notes=note,
+                        FeedingLog(
+                            batch_id=batch.id,
+                            feed_date=feed_ts.astimezone(WIB).date(),
+                            amount_gram=grams,
+                            created_at=feed_ts,
                         )
                     )
 
-            # Harvested batches for history (BOX-09, BOX-10)
+            # 2 completed harvested cycles for history on Tab Panen
             if "BOX-09" in box_by_code:
-                harvested_batch_1 = Batch(
+                hb1 = Batch(
                     box_id=box_by_code["BOX-09"].id,
-                    start_date=today - timedelta(days=24),
-                    egg_gram=5.0,
+                    start_date=today - timedelta(days=23),
+                    initial_larvae_gram=50.0,
                     status="harvested",
                     harvest_date=today - timedelta(days=3),
-                    notes="Sisihkan 10% prepupa ke kandang kawin",
                 )
-                db.add(harvested_batch_1)
+                db.add(hb1)
+                db.flush()
+                harvested_batches.append((hb1, 2.2, 3.0))
+
             if "BOX-10" in box_by_code:
-                harvested_batch_2 = Batch(
+                hb2 = Batch(
                     box_id=box_by_code["BOX-10"].id,
-                    start_date=today - timedelta(days=30),
-                    egg_gram=4.5,
+                    start_date=today - timedelta(days=29),
+                    initial_larvae_gram=75.0,
                     status="harvested",
-                    harvest_date=today - timedelta(days=9),
-                    notes="Panen perdana siklus Desember",
+                    harvest_date=today - timedelta(days=8),
                 )
-                db.add(harvested_batch_2)
-            db.flush()
-            print("Seeded 8 active batches + 2 harvested batches.")
+                db.add(hb2)
+                db.flush()
+                harvested_batches.append((hb2, 3.1, 4.0))
+
+            print("Seeded 8 active batches + 2 harvested batches with feeding logs.")
         else:
             print("Batches already exist; skipping.")
 
-        # 3. Picket Schedules (Senin - Minggu)
-        existing_picket = db.scalar(select(PicketSchedule.id).limit(1))
-        if existing_picket is None:
-            picket_rows = [
-                ("Senin", "Bu Siti", "sekolah"),
-                ("Senin", "Bu Ani", "libur"),
-                ("Selasa", "Bu Dewi", "sekolah"),
-                ("Selasa", "Kang Dedi", "libur"),
-                ("Rabu", "Bu Rina", "sekolah"),
-                ("Rabu", "Bu Yati", "libur"),
-                ("Kamis", "Bu Siti", "sekolah"),
-                ("Kamis", "Bu Nani", "libur"),
-                ("Jumat", "Bu Ani", "sekolah"),
-                ("Jumat", "Kang Dedi", "libur"),
-                ("Sabtu", "Bu Dewi", "sekolah"),
-                ("Sabtu", "Bu Rina", "libur"),
-                ("Minggu", "Bu Yati", "sekolah"),
-                ("Minggu", "Bu Nani", "libur"),
-            ]
-            for day, pic, shift in picket_rows:
+        # 3. Harvest logs
+        existing_harvest = db.scalar(select(HarvestLog.id).limit(1))
+        if existing_harvest is None and harvested_batches:
+            for batch, maggot_kg, kasgot_kg in harvested_batches:
                 db.add(
-                    PicketSchedule(
-                        day_of_week=day,
-                        pic_name=pic,
-                        shift_type=shift,
-                        is_active=True,
+                    HarvestLog(
+                        batch_id=batch.id,
+                        harvest_date=batch.harvest_date or today,
+                        maggot_kg=maggot_kg,
+                        kasgot_kg=kasgot_kg,
                     )
                 )
-            print("Seeded 14 daily picket entries (Senin–Minggu).")
+            print("Seeded 2 harvest logs.")
         else:
-            print("Picket schedules already exist; skipping.")
-
-        # 4. Waste Logs
-        existing_waste = db.scalar(select(WasteLog.id).limit(1))
-        if existing_waste is None:
-            waste_rows = [
-                (0, "RUNA", 12.5, "Bu Siti", "Sisa sayur & nasi, sudah ditiriskan"),
-                (0, "MBG", 15.0, "Bu Dewi", "Sisa makan siang sekolah"),
-                (1, "RUNA", 10.0, "Bu Rina", "Limbah dapur warga RW 03"),
-                (2, "LAINNYA", 8.5, "Kang Dedi", "Kulit buah pasar"),
-                (3, "MBG", 14.0, "Bu Ani", "Sisa dapur MBG"),
-                (4, "RUNA", 11.0, "Bu Yati", "Sayur layu & ampas"),
-            ]
-            for offset, src, kg, pic, note in waste_rows:
-                db.add(
-                    WasteLog(
-                        log_date=today - timedelta(days=offset),
-                        source=src,
-                        weight_kg=kg,
-                        pic_name=pic,
-                        notes=note,
-                    )
-                )
-            print("Seeded 6 waste logs.")
-        else:
-            print("Waste logs already exist; skipping.")
-
-        # 5. Harvest & Roaster Logs
-        existing_harvest = db.scalar(select(HarvestRoastLog.id).limit(1))
-        if existing_harvest is None and harvested_batch_1 and harvested_batch_2:
-            db.add(
-                HarvestRoastLog(
-                    batch_id=harvested_batch_1.id,
-                    harvest_date=today - timedelta(days=3),
-                    fresh_maggot_kg=12.0,
-                    roasted_input_kg=6.0,
-                    dry_maggot_kg=2.0,
-                    kasgot_kg=14.5,
-                    kasgot_ready_date=today + timedelta(days=7),
-                    notes="Sangrai 40 menit api kecil",
-                )
-            )
-            db.add(
-                HarvestRoastLog(
-                    batch_id=harvested_batch_2.id,
-                    harvest_date=today - timedelta(days=9),
-                    fresh_maggot_kg=10.5,
-                    roasted_input_kg=5.0,
-                    dry_maggot_kg=1.8,
-                    kasgot_kg=12.0,
-                    kasgot_ready_date=today + timedelta(days=1),
-                    notes="Kualitas maggot bagus",
-                )
-            )
-            print("Seeded 2 harvest & roaster logs.")
-        else:
-            print("Harvest logs already exist or no harvested batches; skipping.")
-
-        # 6. Pond Trials
-        existing_pond = db.scalar(select(PondTrial.id).limit(1))
-        if existing_pond is None:
-            pond_rows = [
-                (1, "Pak Ujang", "uji", 20, 168.5, 65000, 0, "Nafsu makan sangat baik"),
-                (1, "Pak Ujang", "kontrol", 20, 138.0, 0, 1, "Pakan pelet biasa"),
-                (5, "Pak Asep", "uji", 20, 155.0, 45000, 0, "Pertumbuhan merata"),
-                (5, "Pak Asep", "kontrol", 20, 132.5, 0, 2, "Pelet standar"),
-            ]
-            for offset, partner, ptype, count, weight, saved, mort, note in pond_rows:
-                db.add(
-                    PondTrial(
-                        trial_date=today - timedelta(days=offset),
-                        partner_name=partner,
-                        pond_type=ptype,
-                        sample_fish_count=count,
-                        avg_weight_gram=weight,
-                        pellet_saved_rp=saved,
-                        mortality_count=mort,
-                        notes=note,
-                    )
-                )
-            print("Seeded 4 pond trial entries.")
-        else:
-            print("Pond trials already exist; skipping.")
-
-        # 7. Cash Transactions (with exact 60:20:20 split on income)
-        existing_cash = db.scalar(select(CashTransaction.id).limit(1))
-        if existing_cash is None:
-            incomes = [
-                (1, "Maggot Kering", 200000, "Jual 2 kg maggot kering ke Pak Ujang"),
-                (3, "Maggot Segar", 150000, "Jual 6 kg maggot segar ke mitra kolam"),
-                (6, "Pupuk Kasgot", 75000, "Jual 15 kg Kasgot ke warga"),
-            ]
-            for offset, cat, amt, desc in incomes:
-                kader = round(amt * 0.6)
-                lembaga = round(amt * 0.2)
-                ops = amt - kader - lembaga
-                db.add(
-                    CashTransaction(
-                        tx_date=today - timedelta(days=offset),
-                        tx_type="income",
-                        category=cat,
-                        amount_rp=amt,
-                        kader_share_rp=kader,
-                        lembaga_share_rp=lembaga,
-                        ops_share_rp=ops,
-                        description=desc,
-                    )
-                )
-            expenses = [
-                (2, "LPG 3 kg Roaster", 22000, "Isi ulang gas LPG 3 kg"),
-                (5, "Listrik PLN", 30000, "Iuran listrik area kandang"),
-            ]
-            for offset, cat, amt, desc in expenses:
-                db.add(
-                    CashTransaction(
-                        tx_date=today - timedelta(days=offset),
-                        tx_type="expense",
-                        category=cat,
-                        amount_rp=amt,
-                        kader_share_rp=0,
-                        lembaga_share_rp=0,
-                        ops_share_rp=0,
-                        description=desc,
-                    )
-                )
-            print("Seeded 5 cash transactions (3 income + 2 expense).")
-        else:
-            print("Cash transactions already exist; skipping.")
-
-        # 8. K3 Checklists (including today = all safe!)
-        existing_k3 = db.scalar(select(K3Checklist.id).limit(1))
-        if existing_k3 is None:
-            k3_rows = [
-                (0, "Bu Dewi", True, True, True, True, "Semua aman, siap sangrai"),
-                (1, "Bu Ani", True, True, True, True, "Area bersih dan rapi"),
-                (2, "Bu Rina", True, True, True, True, "Selang gas dicek aman"),
-            ]
-            for offset, pic, gm, hw, bh, gas, note in k3_rows:
-                db.add(
-                    K3Checklist(
-                        check_date=today - timedelta(days=offset),
-                        pic_name=pic,
-                        gloves_mask=gm,
-                        handwash=hw,
-                        box_hygiene=bh,
-                        gas_hose_safe=gas,
-                        notes=note,
-                    )
-                )
-            print("Seeded 3 K3 checklists (today = Aman).")
-        else:
-            print("K3 checklists already exist; skipping.")
+            print("Harvest logs already exist or none to seed; skipping.")
 
         db.commit()
         print("DEMO_SEED_DONE")

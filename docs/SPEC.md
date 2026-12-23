@@ -1,55 +1,54 @@
 # MAGO-Monitor Technical Specification
 
 ## 1. Ringkasan Sistem
-MAGO-Monitor adalah aplikasi web mobile-first untuk operasional budidaya maggot BSF Desa Cibunian (Tim Bolang ITB). Perangkat keras IoT hanya menggunakan ESP32 + 1 sensor DHT22 (suhu dan kelembapan), tanpa panel surya, tanpa sensor amonia, dan tanpa aktuator otomatis. Website berperan sebagai pemantau mikroklimat, pemberi rekomendasi aksi manual, pengingat siklus boks, logbook sampah & sangrai roaster, uji kolam ikan, serta transparansi kas bagi hasil.
+MAGO-Monitor adalah aplikasi web mobile-first yang tenang, sederhana, dan minim teks untuk ibu-ibu bank sampah budidaya maggot BSF **Desa Cibunian (Tim Bolang ITB)**. Perangkat keras IoT hanya menggunakan **ESP32 + 1 sensor DHT22** (suhu dan kelembapan).
 
-## 2. Tech Stack & Prinsip Desain
-- Backend: Python 3.12+, FastAPI, SQLAlchemy 2.0, SQLite (dev) / PostgreSQL-ready via DATABASE_URL.
-- Frontend: React + TypeScript + Vite + Tailwind CSS v4 + Lucide React + Recharts.
-- UI/UX: Mobile-first, clean light-mode, kontras tinggi untuk pemakaian luar ruangan.
-- Palet Warna:
-  - Background utama: #F8FAF9
-  - Permukaan kartu sekunder: #EAF3EE
-  - Kartu konten: #FFFFFF
-  - Aksen primer: #1F6E43 (hijau tua) dan #2E8B57 (hijau daun)
-  - Teks utama: #1A241E
-  - Status peringatan: Amber (#D97706) untuk waspada, Merah (#DC2626) untuk bahaya.
-- Larangan Desain: Jangan gunakan dark mode gradient atau komponen simulasi hardware yang tidak ada (hapus panel surya, sensor amonia, saklar kipas otomatis, dan saklar mist otomatis).
+Aplikasi terdiri dari **2 halaman tab**:
+1. **Beranda (Harian)**: Rangkuman suhu & kelembapan (apakah aman atau perlu tindakan, tanpa grafik), ditambah daftar boks untuk memulai siklus (dengan berat awal larva), memprediksi jadwal & takaran pakan harian, serta mencatat pemberian makan (gram).
+2. **Panen (Akhir Siklus)**: Pencatatan hasil panen (berat maggot kg & kasgot opsional) yang otomatis mengosongkan boks untuk siklus baru, beserta riwayat panen.
 
-## 3. Aturan Bisnis Inti
-### A. Manajemen Boks Dinamis (Adjustable)
-- Default awal saat seed: 12 boks aktif (Boks 1 s.d. Boks 12).
-- Jumlah boks TIDAK boleh di-hardcode di frontend maupun backend.
-- Pengguna dapat menambah boks baru (misalnya menjadi 15 atau 18 boks), mengubah label/lokasi rak, atau menonaktifkan boks rusak tanpa menghapus riwayat batch lama.
+## 2. Prinsip UI/UX
+- **Mobile-first & Tenang**: Latar netral `#F6F7F6`, kartu putih datar `#FFFFFF`, garis tipis `#E4E7E5`, 1 warna utama hijau tua `#1B6B3A`.
+- **Anti-clutter**: Tanpa warna-warni berlebih, tanpa tumpukan pill, tanpa grafik di beranda, dan hanya menampilkan informasi penting (1–3 kata per label).
+- Warna amber (`#B45309`) hanya muncul saat perlu tindakan (perlu makan / suhu kurang ideal) dan merah (`#B91C1C`) hanya untuk bahaya atau sensor offline.
 
-### B. Logika Rekomendasi Aksi Manual (Sensor DHT22)
-- Rentang optimal: Suhu 27-30 C, Kelembapan 60-70%.
-- Suhu > 30 C: Peringatan panas -> sarankan buka penutup jaring/ventilasi dan aduk tipis media.
-- Kelembapan < 60%: Peringatan kering -> sarankan semprot air tipis atau tambah pakan sayur berair.
-- Kelembapan > 75%: Peringatan terlalu basah -> sarankan tambah dedak/serbuk kering dan kurangi sampah berkuah.
-- Offline detection: Jika data terakhir lebih dari 15 menit, tampilkan badge "Sensor Offline / Cek Wi-Fi".
+## 3. Aturan Bisnis & Formula Prediksi Pakan BSF
 
-### C. Siklus Biologi & Pengingat (Per Boks)
-- Hari 1-4: Fase Penetasan (Hatchery) -> pengingat pindah ke Magobox di Hari ke-4.
-- Hari 5-17: Fase Pembesaran -> pengingat pemberian pakan rutin.
-- Hari 18-21: Fase Panen Puncak Protein -> pengingat panen sebelum pupa hitam & sisihkan 10% prepupa ke kandang kawin.
-- Pascapanen Kasgot: Pengingat pembalikan/aerasi residu Kasgot selama 7-14 hari.
+### A. Sensor DHT22 (Suhu & Kelembapan)
+- Rentang aman: Suhu `27–30°C`, Kelembapan `60–70%`.
+- Suhu `> 32°C`: Terlalu panas → buka ventilasi & aduk media.
+- Suhu `> 30°C`: Agak panas → buka ventilasi.
+- Suhu `< 27°C`: Agak dingin → kurangi bukaan ventilasi.
+- Kelembapan `< 60%`: Agak kering → semprot air tipis.
+- Kelembapan `> 75%`: Terlalu basah → tambah dedak kering.
+- Offline detection: Data terakhir `> 15 menit` → status `Offline`.
 
-### D. Produksi, Roaster, dan Kas 60:20:20
-- Sumber sampah: RUNA (Rumah Tangga), Sekolah (MBG), atau Lainnya.
-- Log Panen & Roaster: Mencatat berat maggot segar (kg), input sangrai roaster (kg), hasil maggot kering (kg), rasio susut otomatis, dan berat Kasgot (kg).
-- Bagi Hasil Otomatis tiap transaksi pemasukan:
-  - 60% Upah Kader
-  - 20% Kas Lembaga (RUNA/Sekolah)
-  - 20% Operasional & Perawatan (dipakai untuk pengeluaran LPG 3 kg roaster, iuran listrik PLN, dan kemasan).
+### B. Formula Prediksi Kebutuhan & Jadwal Pakan Larva BSF
+Berdasarkan acuan Eawag-Sandec (*Black Soldier Fly Biowaste Processing*) dan praktik lapangan *baby maggot* umur ±5 hari (5-DOL):
 
-## 4. Garis Besar Tabel Database
-1. `biopond_boxes`: id, code, name, rack_group, is_active, created_at
-2. `batches`: id, box_id, start_date, egg_gram, status (active/harvested/cancelled), harvest_date, notes
-3. `sensor_readings`: id, device_id, temperature_c, humidity_pct, recorded_at
-4. `waste_logs`: id, log_date, source (RUNA/MBG/LAINNYA), weight_kg, pic_name, notes
-5. `harvest_roast_logs`: id, batch_id, harvest_date, fresh_maggot_kg, roasted_input_kg, dry_maggot_kg, kasgot_kg, kasgot_ready_date, notes
-6. `pond_trials`: id, trial_date, partner_name, pond_type (uji/kontrol), sample_fish_count, avg_weight_gram, pellet_saved_rp, mortality_count, notes
-7. `cash_transactions`: id, tx_date, tx_type (income/expense), category, amount_rp, kader_share_rp, lembaga_share_rp, ops_share_rp, description
-8. `picket_schedules`: id, day_of_week, pic_name, shift_type (sekolah/libur), is_active
-9. `k3_checklists`: id, check_date, pic_name, gloves_mask, handwash, box_hygiene, gas_hose_safe, notes
+1. **Estimasi Populasi Larva ($N$)** dari **Berat Awal Larva ($W_0$, gram)**:
+   - Bobot lapangan 1 ekor *baby maggot* 5-DOL ≈ `4 mg` (`250 ekor/gram`):
+   $$N = W_0 \times 250$$
+
+2. **Laju Makan per Ekor berdasarkan Hari Siklus ($H+d$)** dalam `mg pakan basah / ekor / hari`:
+   - Daya makan larva naik mengikuti kurva sigmoid pertumbuhan instar (dari ~11 mg/ekor/hari pada `H+1` hingga puncak ~134 mg/ekor/hari pada `H+12–14`), lalu melandai setelah `H+14` menjelang fase prapupa (`H+18` siap panen):
+   $$r(d) = \frac{140}{1 + e^{-0.42(d - 6.8)}} \times \text{taper}(d)$$
+   dengan $\text{taper}(d) = 1$ untuk $d \le 14$, dan $\text{taper}(d) = \frac{1}{1 + e^{0.95(d - 16.5)}}$ untuk $d > 14$.
+   - Total konsumsi kumulatif `H+1` s.d. `H+17` ≈ `1,32 g/ekor` (`~13 kg` sampah organik per 10.000 larva), sesuai rentang literatur Eawag-Sandec (`10–14 kg / 10.000 larva`).
+
+3. **Kebutuhan Pakan Harian Boks ($R_{\text{hari}}$, gram/hari)**:
+   $$R_{\text{hari}}(d) = \frac{W_0 \times 250 \times r(d)}{1000}$$
+   *(Disarankan ke pengguna dengan pembulatan praktis kelipatan 50 g).*
+
+4. **Prediksi Kapan Butuh Diberi Makan Lagi (`next_feed_at`)**:
+   - Sistem menghitung sisa pakan secara kronologis dari riwayat input pakan (`feeding_logs`) hingga waktu sekarang (`now`), dikurangi konsumsi larva per jam $R_{\text{hari}}(d(t))/24$ yang terus meningkat seiring bertambahnya `H+`.
+   - Jika sisa pakan ≤ 1 g → status **`Perlu makan`** (`Sekarang`).
+   - Jika sisa pakan masih ada → diintegrasikan maju per jam mengikuti kenaikan nafsu makan pada hari berikutnya hingga sisa mencapai 0 → menghasilkan **`hours_until_next_feed`** dan **`next_feed_at`** (mis. `13 jam lagi` atau `Besok, 09.00`).
+   - Mulai `H+18` → status **`Siap panen`** (arahkan ke tab **Panen**).
+
+## 4. Tabel Database (5 Tabel Inti)
+1. `biopond_boxes`: `id`, `code`, `name`, `rack_group`, `is_active`, `created_at`
+2. `batches`: `id`, `box_id`, `start_date`, `initial_larvae_gram`, `egg_gram`, `status`, `harvest_date`, `notes`
+3. `feeding_logs`: `id`, `batch_id`, `feed_date`, `amount_gram`, `created_at`
+4. `harvest_logs`: `id`, `batch_id`, `harvest_date`, `maggot_kg`, `kasgot_kg`, `created_at`
+5. `sensor_readings`: `id`, `device_id`, `temperature_c`, `humidity_pct`, `recorded_at`

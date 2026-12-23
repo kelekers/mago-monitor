@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "./pages";
+@source "./components";
 
 @layer base {
   :root {
@@ -6,8 +8,7 @@
     --bg-main: #F6FAF4;
     --bg-secondary: #E7F5EA;
     --bg-card: #FFFFFF;
-    --accent-primary: #237A45;
-    --accent-leaf: #2E9656;
+    --accent-primary: #1F8449;
     --text-main: #172B20;
     --status-warning: #D97706;
     --status-danger: #DC2626;
