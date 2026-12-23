@@ -5,8 +5,15 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { CheckCircle2, PackageCheck, Trash2, X } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  PackageCheck,
+  Trash2,
+  X,
+} from "lucide-react";
 
+import { DatePickerField } from "../components/DatePickerField";
 import {
   ApiError,
   createHarvest,
@@ -14,7 +21,7 @@ import {
   getBoxes,
   getHarvests,
 } from "../lib/api";
-import { formatKg, formatShortDateId, getTodayWibIso } from "../lib/format";
+import { formatFullDateId, formatKg, getTodayWibIso } from "../lib/format";
 import type { BoxResponse, HarvestListResponse } from "../types/api";
 
 interface HarvestPageProps {
@@ -40,6 +47,7 @@ export function HarvestPage({
   const [selectedBatchId, setSelectedBatchId] = useState<string>(
     initialBatchId !== null ? String(initialBatchId) : "",
   );
+  const [isBoxMenuOpen, setIsBoxMenuOpen] = useState(false);
   const [maggotKg, setMaggotKg] = useState("");
   const [kasgotKg, setKasgotKg] = useState("");
   const [harvestDate, setHarvestDate] = useState(getTodayWibIso);
@@ -173,6 +181,7 @@ export function HarvestPage({
       setMaggotKg("");
       setKasgotKg("");
       setSelectedBatchId("");
+      setIsBoxMenuOpen(false);
       setToastMessage(`${boxLabel} ${formatKg(parsedMaggot)}`);
       await reloadData();
     } catch (err) {
@@ -290,33 +299,107 @@ export function HarvestPage({
                   </p>
                 )}
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="harvest-box-select"
-                    className="block text-base font-extrabold text-[#14291E]"
-                  >
+                {/* Custom Box Selector: distinct styling for Name vs H+ vs Siap Panen */}
+                <div className="space-y-1.5 relative">
+                  <span className="block text-base font-extrabold text-[#14291E]">
                     Boks
-                  </label>
-                  <select
-                    id="harvest-box-select"
-                    value={effectiveBatchId}
-                    onChange={(e) => setSelectedBatchId(e.target.value)}
-                    className="w-full min-h-[52px] px-4 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-extrabold text-[#123321] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                  </span>
+
+                  <button
+                    type="button"
+                    aria-expanded={isBoxMenuOpen}
+                    onClick={() => setIsBoxMenuOpen((prev) => !prev)}
+                    className="w-full min-h-[54px] px-4 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] flex items-center justify-between gap-2 hover:border-[#62B87F] focus:outline-none focus:ring-2 focus:ring-[#1F8449] transition cursor-pointer"
                   >
-                    {activeBoxes.map((box) => {
-                      const b = box.active_batch!;
-                      const readyTag =
-                        b.phase === "harvest_ready" || b.phase === "overdue"
-                          ? " (Siap Panen)"
-                          : "";
-                      return (
-                        <option key={b.batch_id} value={String(b.batch_id)}>
-                          {box.name} H+{b.age_days}
-                          {readyTag}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    {selectedBox?.active_batch ? (
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-base font-extrabold text-[#123321] truncate">
+                          {selectedBox.name}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-lg text-sm font-bold tabular-nums shrink-0 ${
+                            selectedBox.active_batch.phase === "harvest_ready" ||
+                            selectedBox.active_batch.phase === "overdue"
+                              ? "bg-[#EDE9FE] text-[#5B21B6]"
+                              : "bg-[#E2F5E8] text-[#17693A]"
+                          }`}
+                        >
+                          H+{selectedBox.active_batch.age_days}
+                        </span>
+                        {(selectedBox.active_batch.phase === "harvest_ready" ||
+                          selectedBox.active_batch.phase === "overdue") && (
+                          <span className="text-sm font-bold text-[#5B21B6] shrink-0">
+                            Siap Panen
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-base font-bold text-[#5A7265]">
+                        Pilih boks
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`w-5 h-5 text-[#4B6656] shrink-0 transition-transform ${
+                        isBoxMenuOpen ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {isBoxMenuOpen && (
+                    <ul
+                      role="listbox"
+                      aria-label="Pilih boks"
+                      className="absolute z-20 left-0 right-0 mt-1 rounded-2xl bg-white border border-[#C6DFD1] shadow-lg overflow-hidden max-h-60 overflow-y-auto divide-y divide-[#EEF4F0]"
+                    >
+                      {activeBoxes.map((box) => {
+                        const b = box.active_batch!;
+                        const isReady =
+                          b.phase === "harvest_ready" || b.phase === "overdue";
+                        const isSelected =
+                          String(b.batch_id) === effectiveBatchId;
+                        return (
+                          <li key={b.batch_id}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => {
+                                setSelectedBatchId(String(b.batch_id));
+                                setIsBoxMenuOpen(false);
+                              }}
+                              className={`w-full px-4 py-3 flex items-center justify-between gap-2 text-left transition cursor-pointer ${
+                                isSelected
+                                  ? "bg-[#EBF7EF]"
+                                  : "hover:bg-[#F6FAF4]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-base font-extrabold text-[#123321]">
+                                  {box.name}
+                                </span>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-lg text-sm font-bold tabular-nums shrink-0 ${
+                                    isReady
+                                      ? "bg-[#EDE9FE] text-[#5B21B6]"
+                                      : "bg-[#E2F5E8] text-[#17693A]"
+                                  }`}
+                                >
+                                  H+{b.age_days}
+                                </span>
+                              </span>
+
+                              {isReady && (
+                                <span className="text-sm font-bold text-[#5B21B6] shrink-0">
+                                  Siap Panen
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -372,22 +455,12 @@ export function HarvestPage({
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="harvest-date"
-                    className="block text-base font-extrabold text-[#14291E]"
-                  >
-                    Tanggal
-                  </label>
-                  <input
-                    id="harvest-date"
-                    type="date"
-                    required
-                    value={harvestDate}
-                    onChange={(e) => setHarvestDate(e.target.value)}
-                    className="w-full min-h-[50px] px-4 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
-                  />
-                </div>
+                <DatePickerField
+                  id="harvest-date"
+                  label="Tanggal"
+                  value={harvestDate}
+                  onChange={setHarvestDate}
+                />
 
                 <button
                   type="submit"
@@ -401,7 +474,7 @@ export function HarvestPage({
             )}
           </section>
 
-          {/* 3. RIWAYAT PANEN (Only shown cleanly, no tiny counters) */}
+          {/* 3. RIWAYAT PANEN */}
           {items.length > 0 && (
             <section
               aria-label="Riwayat panen"
@@ -421,19 +494,19 @@ export function HarvestPage({
                         <p className="text-base font-extrabold text-[#123321] truncate">
                           {item.box_name}
                         </p>
-                        <p className="text-sm font-bold text-[#4B6656]">
-                          {formatShortDateId(item.harvest_date)}
+                        <p className="text-sm font-bold text-[#4B6656] [word-spacing:0.25em]">
+                          {formatFullDateId(item.harvest_date)}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
                           <p className="text-base font-extrabold text-[#15693A] tabular-nums">
-                            {formatKg(item.maggot_kg)}
+                            Maggot {formatKg(item.maggot_kg)}
                           </p>
                           {item.kasgot_kg > 0 && (
                             <p className="text-sm font-bold text-[#92400E] tabular-nums">
-                              +{formatKg(item.kasgot_kg)}
+                              Kasgot {formatKg(item.kasgot_kg)}
                             </p>
                           )}
                         </div>

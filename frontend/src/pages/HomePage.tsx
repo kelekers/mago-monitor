@@ -9,6 +9,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Droplets,
+  PackageCheck,
   Pencil,
   Play,
   Plus,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 
+import { DatePickerField } from "../components/DatePickerField";
 import { MaggotCircleIcon, MaggotMascot } from "../components/MaggotMascot";
 import {
   ApiError,
@@ -33,9 +35,9 @@ import {
 } from "../lib/api";
 import {
   estimateDayOneFeedGram,
+  formatFullDateId,
   formatGram,
   formatNextFeedShort,
-  formatShortDateId,
   getTodayWibIso,
 } from "../lib/format";
 import type {
@@ -127,49 +129,60 @@ function getBoxCardStyle(box: BoxResponse) {
   const batch = box.active_batch;
   if (!batch) {
     return {
-      cardClass: "bg-white border-[#DCEAE0] hover:border-[#A7D9B8]",
-      barBg: "bg-[#EDF3EF]",
-      barFill: "bg-[#D1DDD5]",
+      cardClass:
+        "bg-[#F8FAF9] border-dashed border-[#B7C4BC] hover:border-[#6E8678]",
+      barBg: "bg-[#E6ECE8]",
+      barFill: "bg-[#C2CEC6]",
       iconVariant: "empty" as const,
-      statusColor: "text-[#1F8449]",
+      statusColor: "text-[#166534]",
+      badgeDot: "bg-[#94A39B]",
     };
   }
 
   const fs = batch.prediction.feed_status;
+  // Colorblind-safe Okabe-Ito-inspired palette:
+  // - Siap Panen -> Deep Purple (#5B21B6 / #7C3AED)
+  // - Perlu Makan -> High-contrast Vermilion/Coral (#B83214 / #E0532C)
+  // - Fase Tetas -> Clear Ocean Blue (#0369A1 / #0284C7)
+  // - Fase Tumbuh (Aman) -> Crisp White + Deep Forest Green (#166534)
   if (fs === "harvest_ready") {
     return {
-      cardClass:
-        "bg-gradient-to-br from-[#FEF9E6] to-[#FEF3C7] border-[#F2C14E]",
-      barBg: "bg-[#FDE68A]",
-      barFill: "bg-[#D97706]",
+      cardClass: "bg-[#F5F0FF] border-[#8B5CF6] border-2",
+      barBg: "bg-[#DDD6FE]",
+      barFill: "bg-[#6D28D9]",
       iconVariant: "harvest_ready" as const,
-      statusColor: "text-[#92400E]",
+      statusColor: "text-[#5B21B6]",
+      badgeDot: "bg-[#6D28D9]",
     };
   }
   if (fs === "needs_feed" || fs === "soon") {
     return {
-      cardClass: "bg-[#FFFBEB] border-[#F4CA64]",
-      barBg: "bg-[#FDE68A]",
-      barFill: "bg-[#D97706]",
-      iconVariant: batch.phase === "hatchery" ? ("hatchery" as const) : ("feeding" as const),
-      statusColor: "text-[#B45309]",
+      cardClass: "bg-[#FFF2EE] border-[#E0532C] border-2",
+      barBg: "bg-[#FAD1C6]",
+      barFill: "bg-[#D94826]",
+      iconVariant:
+        batch.phase === "hatchery" ? ("hatchery" as const) : ("feeding" as const),
+      statusColor: "text-[#B83214]",
+      badgeDot: "bg-[#D94826]",
     };
   }
   if (batch.phase === "hatchery") {
     return {
-      cardClass: "bg-white border-[#C8E4F8]",
-      barBg: "bg-[#E0F2FE]",
-      barFill: "bg-[#0EA5E9]",
+      cardClass: "bg-[#EFF8FF] border-[#38BDF8]",
+      barBg: "bg-[#CBE8FA]",
+      barFill: "bg-[#0284C7]",
       iconVariant: "hatchery" as const,
       statusColor: "text-[#0369A1]",
+      badgeDot: "bg-[#0284C7]",
     };
   }
   return {
-    cardClass: "bg-white border-[#DCECE1]",
-    barBg: "bg-[#E3F3E8]",
-    barFill: "bg-[#22A055]",
+    cardClass: "bg-white border-[#86C99E]",
+    barBg: "bg-[#DCF2E4]",
+    barFill: "bg-[#1B8A47]",
     iconVariant: "feeding" as const,
-    statusColor: "text-[#17693A]",
+    statusColor: "text-[#166534]",
+    badgeDot: "bg-[#1B8A47]",
   };
 }
 
@@ -738,7 +751,7 @@ export function HomePage({
                     }`}
                   >
                     {tab.dot && (
-                      <span className="w-2 h-2 rounded-full bg-[#D97706] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[#D94826] shrink-0" />
                     )}
                     <span>{tab.label}</span>
                   </button>
@@ -828,12 +841,25 @@ export function HomePage({
                         />
                         <div className="min-w-0">
                           <p
-                            className={`text-lg font-extrabold leading-tight truncate ${style.statusColor}`}
+                            className={`text-lg font-extrabold leading-tight truncate inline-flex items-center gap-1.5 ${style.statusColor}`}
                           >
-                            {primaryLine}
+                            {(pred.feed_status === "needs_feed" ||
+                              pred.feed_status === "soon") && (
+                              <Utensils
+                                className="w-4 h-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {pred.feed_status === "harvest_ready" && (
+                              <PackageCheck
+                                className="w-4 h-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>{primaryLine}</span>
                           </p>
                           {secondaryLine && (
-                            <p className="text-sm font-bold text-[#5C6861] tabular-nums mt-0.5 truncate">
+                            <p className="text-sm font-bold text-[#4A3B36] tabular-nums mt-0.5 truncate">
                               {secondaryLine}
                             </p>
                           )}
@@ -1064,27 +1090,17 @@ export function HomePage({
 
                   {dayOneEstimate > 0 && (
                     <p className="text-sm font-bold text-[#1E7E45]">
-                      Pakan H+1: ~{formatGram(dayOneEstimate)}
+                      &nbsp;
                     </p>
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="start-cycle-date"
-                    className="block text-base font-extrabold text-[#14291E]"
-                  >
-                    Tanggal
-                  </label>
-                  <input
-                    id="start-cycle-date"
-                    type="date"
-                    required
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full min-h-[50px] px-4 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
-                  />
-                </div>
+                <DatePickerField
+                  id="start-cycle-date"
+                  label="Tanggal"
+                  value={startDate}
+                  onChange={setStartDate}
+                />
 
                 <button
                   type="submit"
@@ -1104,19 +1120,24 @@ export function HomePage({
                     className={`rounded-2xl border p-3.5 ${
                       activeBatch.prediction.feed_status === "needs_feed" ||
                       activeBatch.prediction.feed_status === "soon"
-                        ? "bg-[#FEF5D6] border-[#F4CA64]"
-                        : "bg-[#EAF8EE] border-[#C3E5CE]"
+                        ? "bg-[#FFF2EE] border-[#E0532C]"
+                        : activeBatch.prediction.feed_status === "harvest_ready"
+                          ? "bg-[#F5F0FF] border-[#8B5CF6]"
+                          : "bg-[#EAF8EE] border-[#86C99E]"
                     }`}
                   >
-                    <p className="text-sm font-bold text-[#4B6656]">
+                    <p className="text-sm font-bold text-[#4B5850]">
                       Makan Lagi
                     </p>
                     <p
                       className={`text-xl font-extrabold mt-0.5 leading-tight ${
                         activeBatch.prediction.feed_status === "needs_feed" ||
                         activeBatch.prediction.feed_status === "soon"
-                          ? "text-[#B45309]"
-                          : "text-[#145C32]"
+                          ? "text-[#B83214]"
+                          : activeBatch.prediction.feed_status ===
+                              "harvest_ready"
+                            ? "text-[#5B21B6]"
+                            : "text-[#145C32]"
                       }`}
                     >
                       {formatNextFeedShort(activeBatch.prediction)}
@@ -1257,8 +1278,8 @@ export function HomePage({
                             className="rounded-2xl bg-[#F6FAF4] border border-[#E2EDE5] px-3.5 py-2.5 flex items-center justify-between gap-2"
                           >
                             <div className="flex items-center gap-3">
-                              <span className="text-sm font-bold text-[#4B6656]">
-                                {formatShortDateId(item.feed_date)}
+                              <span className="text-sm font-bold text-[#4B6656] [word-spacing:0.25em]">
+                                {formatFullDateId(item.feed_date)}
                               </span>
                               <span className="text-base font-extrabold text-[#123321] tabular-nums">
                                 {formatGram(item.amount_gram)}
@@ -1313,7 +1334,7 @@ export function HomePage({
                     }}
                     className={`w-full min-h-[50px] rounded-2xl text-base font-extrabold inline-flex items-center justify-center gap-2 border transition cursor-pointer ${
                       activeBatch.prediction.feed_status === "harvest_ready"
-                        ? "bg-[#FEF3C7] border-[#F2C14E] text-[#854D0E] hover:bg-[#FDE9A8]"
+                        ? "bg-[#F5F0FF] border-[#8B5CF6] text-[#5B21B6] hover:bg-[#EDE4FF]"
                         : "bg-[#F3F8F5] border-[#D4E6DA] text-[#1C5A35] hover:bg-[#E7F4EB]"
                     }`}
                   >

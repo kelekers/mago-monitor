@@ -31,13 +31,17 @@ export function getTodayWibIso(): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatShortDateId(isoDate: string): string {
+/**
+ * Full Indonesian date format: "20 Desember 2026".
+ */
+export function formatFullDateId(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   const dt = new Date(Date.UTC(y, m - 1, d));
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
-    month: "short",
+    month: "long",
+    year: "numeric",
     timeZone: "UTC",
   }).format(dt);
 }
