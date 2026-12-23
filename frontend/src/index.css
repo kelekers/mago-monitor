@@ -2,22 +2,68 @@
 @source "./pages";
 @source "./components";
 
+@theme {
+  /* Core Neutral & Botanical Surfaces */
+  --color-canvas: #F3F6F3;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F7FAF7;
+  --color-surface-tinted: #EBF5EE;
+  --color-border-soft: #DCE7DF;
+  --color-border-strong: #C3D8CA;
+
+  /* Ink Scale */
+  --color-ink: #102419;
+  --color-ink-secondary: #465E50;
+  --color-ink-muted: #6C8275;
+
+  /* Brand Forest Emerald */
+  --color-brand: #186F3D;
+  --color-brand-hover: #135A31;
+  --color-brand-soft: #E5F4EA;
+  --color-brand-border: #B8DFC6;
+
+  /* Semantic Status (Colorblind-Safe Okabe-Ito Inspired) */
+  --color-feed-bg: #FFF5F2;
+  --color-feed-border: #EF9B82;
+  --color-feed-ink: #B93815;
+  --color-feed-accent: #DC4C26;
+
+  --color-harvest-bg: #F7F4FF;
+  --color-harvest-border: #BBA4F9;
+  --color-harvest-ink: #5B21B6;
+  --color-harvest-accent: #7C3AED;
+
+  --color-hatch-bg: #F3F9FF;
+  --color-hatch-border: #9ED3FA;
+  --color-hatch-ink: #0369A1;
+  --color-hatch-accent: #0284C7;
+
+  --color-warn-bg: #FFF8E6;
+  --color-warn-border: #F2CF78;
+  --color-warn-ink: #92400E;
+
+  --color-danger-bg: #FEF1F0;
+  --color-danger-border: #F5B7B1;
+  --color-danger-ink: #B42318;
+  --color-danger-accent: #D92D20;
+}
+
 @layer base {
   :root {
     color-scheme: light;
-    --bg-main: #F6FAF4;
-    --bg-secondary: #E7F5EA;
+    --bg-main: #F3F6F3;
+    --bg-secondary: #E5F4EA;
     --bg-card: #FFFFFF;
-    --accent-primary: #1F8449;
-    --text-main: #172B20;
+    --accent-primary: #186F3D;
+    --text-main: #102419;
     --status-warning: #D97706;
-    --status-danger: #DC2626;
+    --status-danger: #D92D20;
   }
 
   html,
   body {
-    background-color: #F6FAF4;
-    color: #172B20;
+    background-color: #F3F6F3;
+    color: #102419;
     font-family:
       "Plus Jakarta Sans",
       system-ui,
@@ -29,5 +75,69 @@
       Arial,
       sans-serif;
     -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  /* Clean numeric inputs without native spinner arrows */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+@keyframes sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.animate-sheet-enter {
+  animation: sheet-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-enter {
+  animation: backdrop-enter 180ms ease-out both;
+}
+
+.animate-toast-enter {
+  animation: toast-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-enter,
+  .animate-backdrop-enter,
+  .animate-toast-enter {
+    animation: none;
   }
 }

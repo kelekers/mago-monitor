@@ -240,7 +240,13 @@ export function MagoboxEmblem({ className = "w-6 h-6" }: { className?: string })
 }
 
 interface MaggotCircleIconProps {
-  variant?: "hatchery" | "feeding" | "harvest_ready" | "overdue" | "empty";
+  variant?:
+    | "hatchery"
+    | "feeding"
+    | "needs_feed"
+    | "harvest_ready"
+    | "overdue"
+    | "empty";
   className?: string;
 }
 
@@ -254,30 +260,36 @@ export function MaggotCircleIcon({
   const palette = {
     hatchery: {
       circleBg: "#DFF1FE",
-      badgeBg: "#0EA5E9",
+      badgeBg: "#0284C7",
       bodyFill: "#FFFDF5",
       bodyMid: "#F7ECD2",
     },
     feeding: {
-      circleBg: "#E2F5E8",
-      badgeBg: "#1F8A4C",
+      circleBg: "#E3F5E9",
+      badgeBg: "#186F3D",
       bodyFill: "#FFFDF5",
       bodyMid: "#F7ECD2",
     },
+    needs_feed: {
+      circleBg: "#FFE4DB",
+      badgeBg: "#DC4C26",
+      bodyFill: "#FFFDF6",
+      bodyMid: "#F7E4D0",
+    },
     harvest_ready: {
-      circleBg: "#EDE9FE",
-      badgeBg: "#6D28D9",
+      circleBg: "#EDE8FE",
+      badgeBg: "#7C3AED",
       bodyFill: "#FFFDF4",
       bodyMid: "#F5E5B8",
     },
     overdue: {
       circleBg: "#FEE2E2",
-      badgeBg: "#DC2626",
+      badgeBg: "#D92D20",
       bodyFill: "#FFF9F0",
       bodyMid: "#F5DEC8",
     },
     empty: {
-      circleBg: "#EEF3EF",
+      circleBg: "#EDF2EE",
       badgeBg: "#94A3B8",
       bodyFill: "#F8FAFC",
       bodyMid: "#E2E8F0",
@@ -303,15 +315,15 @@ export function MaggotCircleIcon({
             y="22"
             width="26"
             height="20"
-            rx="6"
+            rx="7"
             fill="#FFFFFF"
-            stroke="#94A89C"
+            stroke="#8DA296"
             strokeWidth="2.2"
             strokeDasharray="4 3"
           />
           <path
             d="M32 27.5V36.5M27.5 32H36.5"
-            stroke="#4C7A5E"
+            stroke="#186F3D"
             strokeWidth="2.5"
             strokeLinecap="round"
           />
@@ -396,7 +408,7 @@ export function MaggotCircleIcon({
             stroke="#FFFFFF"
             strokeWidth="2.5"
           />
-          {variant === "overdue" ? (
+          {variant === "overdue" || variant === "needs_feed" ? (
             <path
               d="M50 11.2V15.5M50 18.6H50.01"
               stroke="#FFFFFF"

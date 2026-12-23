@@ -34,7 +34,6 @@ import {
   updateBox,
 } from "../lib/api";
 import {
-  estimateDayOneFeedGram,
   formatFullDateId,
   formatGram,
   formatNextFeedShort,
@@ -91,16 +90,20 @@ function getHeroSummary(
   if (isOffline) {
     return {
       title: "Offline",
-      heroBg: "from-[#FEE7E5] via-[#FFF0EE] to-[#FDE2DF] border-[#F6B8B2]",
-      titleColor: "text-[#B91C1C]",
+      heroBg:
+        "from-[#FEF1F0] via-[#FFF6F5] to-[#FDE6E4] border-[#F5BDB8] shadow-[0_6px_24px_-6px_rgba(180,35,24,0.12)]",
+      titleColor: "text-[#B42318]",
+      tipBg: "bg-white/80 text-[#991B1B] border-[#F5BDB8]",
       mood: "sleepy" as const,
     };
   }
   if (status === "danger") {
     return {
       title: "Panas!",
-      heroBg: "from-[#FEE7E5] via-[#FFF0EE] to-[#FDE2DF] border-[#F6B8B2]",
-      titleColor: "text-[#B91C1C]",
+      heroBg:
+        "from-[#FEF1F0] via-[#FFF6F5] to-[#FDE6E4] border-[#F5BDB8] shadow-[0_6px_24px_-6px_rgba(180,35,24,0.12)]",
+      titleColor: "text-[#B42318]",
+      tipBg: "bg-white/80 text-[#991B1B] border-[#F5BDB8]",
       mood: "warm" as const,
     };
   }
@@ -112,15 +115,19 @@ function getHeroSummary(
     else if (hum !== null && hum > 75) label = "Basah";
     return {
       title: label,
-      heroBg: "from-[#FEF3C7] via-[#FEF7DC] to-[#FDEBB2] border-[#F4CA64]",
+      heroBg:
+        "from-[#FFF8E6] via-[#FFFBF0] to-[#FEF0C7] border-[#F2CF78] shadow-[0_6px_24px_-6px_rgba(146,64,14,0.1)]",
       titleColor: "text-[#92400E]",
+      tipBg: "bg-white/80 text-[#78350F] border-[#F2CF78]",
       mood: "warm" as const,
     };
   }
   return {
     title: "Aman",
-    heroBg: "from-[#E4F5E8] via-[#ECF8EE] to-[#DDF1E3] border-[#C3E5CE]",
-    titleColor: "text-[#166534]",
+    heroBg:
+      "from-[#E6F5EA] via-[#EFF9F2] to-[#DFF1E4] border-[#C5E4CF] shadow-[0_6px_24px_-6px_rgba(24,111,61,0.09)]",
+    titleColor: "text-[#145C32]",
+    tipBg: "bg-white/80 text-[#145C32] border-[#C5E4CF]",
     mood: "happy" as const,
   };
 }
@@ -130,59 +137,50 @@ function getBoxCardStyle(box: BoxResponse) {
   if (!batch) {
     return {
       cardClass:
-        "bg-[#F8FAF9] border-dashed border-[#B7C4BC] hover:border-[#6E8678]",
-      barBg: "bg-[#E6ECE8]",
-      barFill: "bg-[#C2CEC6]",
+        "bg-[#F8FAF8] border border-dashed border-[#C2D1C8] hover:border-[#7DA68E] hover:bg-white shadow-[0_1px_4px_rgba(16,36,25,0.03)]",
+      agePillClass: "bg-[#EDF2EE] text-[#567062]",
+      barBg: "bg-[#E7EFEA]",
+      barFill: "bg-[#C2D1C8]",
       iconVariant: "empty" as const,
-      statusColor: "text-[#166534]",
-      badgeDot: "bg-[#94A39B]",
+      statusColor: "text-[#186F3D]",
     };
   }
 
   const fs = batch.prediction.feed_status;
-  // Colorblind-safe Okabe-Ito-inspired palette:
-  // - Siap Panen -> Deep Purple (#5B21B6 / #7C3AED)
-  // - Perlu Makan -> High-contrast Vermilion/Coral (#B83214 / #E0532C)
-  // - Fase Tetas -> Clear Ocean Blue (#0369A1 / #0284C7)
-  // - Fase Tumbuh (Aman) -> Crisp White + Deep Forest Green (#166534)
+  // Colorblind-safe palette keyed strictly to action/feed status:
+  // - Siap Panen -> Deep Violet (#5B21B6 / #7C3AED)
+  // - Perlu Makan -> High-contrast Terracotta (#B93815 / #DC4C26)
+  // - Aman / Menunggu Makan -> Crisp White + Deep Forest Emerald (#186F3D)
   if (fs === "harvest_ready") {
     return {
-      cardClass: "bg-[#F5F0FF] border-[#8B5CF6] border-2",
-      barBg: "bg-[#DDD6FE]",
-      barFill: "bg-[#6D28D9]",
+      cardClass:
+        "bg-[#F8F5FF] border-[1.5px] border-[#B69BF8] hover:border-[#8B5CF6] shadow-[0_3px_14px_-3px_rgba(124,58,237,0.12)]",
+      agePillClass: "bg-[#EDE8FE] text-[#5B21B6]",
+      barBg: "bg-[#E7DFFE]",
+      barFill: "bg-[#7C3AED]",
       iconVariant: "harvest_ready" as const,
       statusColor: "text-[#5B21B6]",
-      badgeDot: "bg-[#6D28D9]",
     };
   }
   if (fs === "needs_feed" || fs === "soon") {
     return {
-      cardClass: "bg-[#FFF2EE] border-[#E0532C] border-2",
-      barBg: "bg-[#FAD1C6]",
-      barFill: "bg-[#D94826]",
-      iconVariant:
-        batch.phase === "hatchery" ? ("hatchery" as const) : ("feeding" as const),
-      statusColor: "text-[#B83214]",
-      badgeDot: "bg-[#D94826]",
-    };
-  }
-  if (batch.phase === "hatchery") {
-    return {
-      cardClass: "bg-[#EFF8FF] border-[#38BDF8]",
-      barBg: "bg-[#CBE8FA]",
-      barFill: "bg-[#0284C7]",
-      iconVariant: "hatchery" as const,
-      statusColor: "text-[#0369A1]",
-      badgeDot: "bg-[#0284C7]",
+      cardClass:
+        "bg-[#FFF6F3] border-[1.5px] border-[#EE987E] hover:border-[#DC4C26] shadow-[0_3px_14px_-3px_rgba(220,76,38,0.11)]",
+      agePillClass: "bg-[#FFE4DB] text-[#B93815]",
+      barBg: "bg-[#FCDFD5]",
+      barFill: "bg-[#DC4C26]",
+      iconVariant: "needs_feed" as const,
+      statusColor: "text-[#B93815]",
     };
   }
   return {
-    cardClass: "bg-white border-[#86C99E]",
-    barBg: "bg-[#DCF2E4]",
-    barFill: "bg-[#1B8A47]",
+    cardClass:
+      "bg-white border border-[#D6E5DC] hover:border-[#94C9A9] shadow-[0_2px_10px_-2px_rgba(16,36,25,0.05)]",
+    agePillClass: "bg-[#E5F4EA] text-[#186F3D]",
+    barBg: "bg-[#E3F2E8]",
+    barFill: "bg-[#1E8248]",
     iconVariant: "feeding" as const,
-    statusColor: "text-[#166534]",
-    badgeDot: "bg-[#1B8A47]",
+    statusColor: "text-[#156235]",
   };
 }
 
@@ -254,6 +252,27 @@ export function HomePage({
     () => boxes.find((b) => b.id === selectedBoxId) ?? null,
     [boxes, selectedBoxId],
   );
+
+  // Close sheet/modal on Escape and lock body scroll while open
+  const isModalOpen = selectedBox !== null || showAddBoxModal;
+  useEffect(() => {
+    if (!isModalOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedBoxId(null);
+        setShowAddBoxModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isModalOpen]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -414,9 +433,10 @@ export function HomePage({
     sensorStatus,
     isSensorOffline,
   );
-
-  const parsedStartLarvae = Number(larvaeGram.replace(",", "."));
-  const dayOneEstimate = estimateDayOneFeedGram(parsedStartLarvae);
+  const heroTip =
+    sensorStatus !== "optimal" && latest?.recommendations?.[0]
+      ? latest.recommendations[0]
+      : null;
 
   // Handlers
   const handleStartCycle = async (e: FormEvent) => {
@@ -598,24 +618,22 @@ export function HomePage({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Toast */}
+    <div className="space-y-5">
+      {/* Floating Toast (no layout shift) */}
       {toastMessage && (
         <div
           role="status"
-          className="rounded-2xl bg-[#1F8449] text-white px-4 py-3 text-base font-bold flex items-center justify-between gap-2 shadow-sm"
+          className="fixed top-[72px] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] rounded-full bg-[#145C32] text-white pl-4 pr-2.5 py-2.5 text-sm font-bold flex items-center gap-2.5 shadow-[0_10px_28px_-4px_rgba(16,36,25,0.28)] animate-toast-enter"
         >
-          <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <span>{toastMessage}</span>
-          </span>
+          <CheckCircle2 className="w-4.5 h-4.5 shrink-0 text-[#9BE5B4]" aria-hidden="true" />
+          <span className="truncate">{toastMessage}</span>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="Tutup"
-            className="p-1 hover:bg-white/15 rounded-lg cursor-pointer"
+            className="w-7 h-7 rounded-full hover:bg-white/15 inline-flex items-center justify-center shrink-0 transition cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -624,13 +642,13 @@ export function HomePage({
       {errorMessage && (
         <div
           role="alert"
-          className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-4 py-3 flex items-center justify-between gap-3"
+          className="rounded-[20px] bg-[#FEF1F0] border border-[#F5B7B1] px-4 py-3 flex items-center justify-between gap-3"
         >
-          <p className="text-sm font-bold text-[#991B1B]">{errorMessage}</p>
+          <p className="text-sm font-bold text-[#B42318]">{errorMessage}</p>
           <button
             type="button"
             onClick={() => void reloadAll()}
-            className="shrink-0 min-h-[40px] px-3.5 rounded-xl bg-[#DC2626] text-white text-sm font-bold cursor-pointer"
+            className="shrink-0 min-h-[38px] px-3.5 rounded-full bg-[#D92D20] hover:bg-[#B42318] text-white text-xs sm:text-sm font-bold transition cursor-pointer"
           >
             Ulangi
           </button>
@@ -639,22 +657,23 @@ export function HomePage({
 
       {isInitialLoading ? (
         <div className="space-y-4" aria-busy="true">
-          <div className="h-48 rounded-3xl bg-[#E4F4E8] animate-pulse" />
+          <div className="h-48 rounded-[28px] bg-[#E5F2E9] animate-pulse" />
+          <div className="h-12 rounded-[18px] bg-[#E7F0EA] animate-pulse" />
           <div className="grid grid-cols-2 gap-3">
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-32 rounded-3xl bg-white border border-[#DCEAE0] animate-pulse"
+                className="h-34 rounded-[24px] bg-white border border-[#DCE7DF] animate-pulse"
               />
             ))}
           </div>
         </div>
       ) : (
         <>
-          {/* 1. HERO SUHU & LEMBAP + MASKOT MAGOBOX (NO CHART, MINIMAL TEXT) */}
+          {/* 1. HERO SUHU & LEMBAP + MASKOT MAGOBOX */}
           <section
             aria-label="Suhu dan kelembapan"
-            className={`relative overflow-hidden rounded-3xl bg-gradient-to-br border p-4 sm:p-5 shadow-[0_3px_14px_rgba(25,94,52,0.06)] space-y-3.5 ${hero.heroBg}`}
+            className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br border p-4 sm:p-5 space-y-4 ${hero.heroBg}`}
           >
             <div className="pointer-events-none absolute -top-1 right-2 select-none">
               <MaggotMascot
@@ -663,44 +682,51 @@ export function HomePage({
               />
             </div>
 
-            <div className="relative z-10 pr-28 pt-1">
+            <div className="relative z-10 pr-28 pt-0.5 space-y-1.5">
               <h2
-                className={`text-2xl font-extrabold leading-tight ${hero.titleColor}`}
+                className={`text-2xl sm:text-[26px] font-extrabold tracking-tight leading-tight ${hero.titleColor}`}
               >
                 {hero.title}
               </h2>
+              {heroTip && (
+                <p
+                  className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-bold leading-snug ${hero.tipBg}`}
+                >
+                  {heroTip}
+                </p>
+              )}
             </div>
 
             <div className="relative z-10 grid grid-cols-2 gap-3">
               {/* Suhu */}
-              <div className="rounded-2xl bg-white p-3.5 sm:p-4 shadow-xs flex flex-col gap-2">
-                <div className="w-10 h-10 rounded-xl bg-[#E2F5E8] text-[#1E7E45] flex items-center justify-center">
-                  <Thermometer className="w-5.5 h-5.5" aria-hidden="true" />
+              <div className="rounded-[20px] bg-white/95 border border-black/[0.04] p-3.5 sm:p-4 shadow-[0_2px_10px_-2px_rgba(16,36,25,0.06)] flex flex-col gap-2.5">
+                <div className="w-10 h-10 rounded-[14px] bg-[#E5F4EA] text-[#186F3D] flex items-center justify-center">
+                  <Thermometer className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-[30px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#123321]">
+                  <p className="text-[30px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#102419]">
                     {currentTemp !== null
                       ? `${currentTemp.toFixed(1)}°C`
                       : "--°C"}
                   </p>
-                  <p className="mt-1.5 text-sm font-bold text-[#496354]">
+                  <p className="mt-1.5 text-sm font-semibold text-[#567062]">
                     Suhu
                   </p>
                 </div>
               </div>
 
               {/* Kelembapan */}
-              <div className="rounded-2xl bg-white p-3.5 sm:p-4 shadow-xs flex flex-col gap-2">
-                <div className="w-10 h-10 rounded-xl bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center">
-                  <Droplets className="w-5.5 h-5.5" aria-hidden="true" />
+              <div className="rounded-[20px] bg-white/95 border border-black/[0.04] p-3.5 sm:p-4 shadow-[0_2px_10px_-2px_rgba(16,36,25,0.06)] flex flex-col gap-2.5">
+                <div className="w-10 h-10 rounded-[14px] bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center">
+                  <Droplets className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-[30px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#123321]">
+                  <p className="text-[30px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#102419]">
                     {currentHumidity !== null
                       ? `${currentHumidity.toFixed(0)}%`
                       : "--%"}
                   </p>
-                  <p className="mt-1.5 text-sm font-bold text-[#496354]">
+                  <p className="mt-1.5 text-sm font-semibold text-[#567062]">
                     Lembap
                   </p>
                 </div>
@@ -709,24 +735,26 @@ export function HomePage({
           </section>
 
           {/* 2. DAFTAR & KELOLA BOKS */}
-          <section aria-label="Daftar boks" className="space-y-3">
+          <section aria-label="Daftar boks" className="space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xl font-extrabold text-[#123321]">Boks</h2>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#102419]">
+                Boks
+              </h2>
               <button
                 type="button"
                 onClick={openAddBoxModal}
-                className="min-h-[42px] px-4 rounded-2xl bg-[#1F8449] text-white text-sm font-extrabold inline-flex items-center gap-1.5 shadow-xs hover:bg-[#196E3C] active:scale-95 transition cursor-pointer"
+                className="min-h-[40px] px-4 rounded-full bg-[#186F3D] text-white text-sm font-bold inline-flex items-center gap-1.5 shadow-[0_2px_8px_rgba(24,111,61,0.24)] hover:bg-[#135A31] active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer"
               >
-                <Plus className="w-4.5 h-4.5" aria-hidden="true" />
+                <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
                 <span>Boks</span>
               </button>
             </div>
 
-            {/* Clean 4-Tab Filter Row (Big Text, No Tiny Counters) */}
+            {/* Clean 4-Tab Segmented Filter Row */}
             <div
               role="tablist"
               aria-label="Filter boks"
-              className="grid grid-cols-4 p-1 rounded-2xl bg-[#E7F4EB] border border-[#CBE7D4]"
+              className="grid grid-cols-4 p-1 rounded-[18px] bg-[#E6EFE9] border border-[#D4E3D9]"
             >
               {(
                 [
@@ -744,14 +772,14 @@ export function HomePage({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(tab.id)}
-                    className={`min-h-[42px] rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    className={`min-h-[40px] rounded-[14px] text-sm inline-flex items-center justify-center gap-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/35 cursor-pointer ${
                       active
-                        ? "bg-white text-[#145C32] shadow-xs"
-                        : "text-[#3B624B] hover:text-[#14291E]"
+                        ? "bg-white text-[#102419] font-extrabold shadow-[0_2px_6px_rgba(16,36,25,0.08)]"
+                        : "text-[#465E50] font-semibold hover:text-[#102419]"
                     }`}
                   >
                     {tab.dot && (
-                      <span className="w-2 h-2 rounded-full bg-[#D94826] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[#DC4C26] shrink-0" />
                     )}
                     <span>{tab.label}</span>
                   </button>
@@ -761,8 +789,8 @@ export function HomePage({
 
             {/* 2-Column Visual Box Grid */}
             {filteredBoxes.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-dashed border-[#C3DFCE] py-10 text-center">
-                <p className="text-base font-bold text-[#5A7265]">Kosong</p>
+              <div className="rounded-[24px] bg-white border border-dashed border-[#C5D8CC] py-10 text-center">
+                <p className="text-base font-semibold text-[#5D7366]">Kosong</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
@@ -777,9 +805,9 @@ export function HomePage({
                         key={box.id}
                         type="button"
                         onClick={() => openBoxSheet(box)}
-                        className={`rounded-3xl border p-3.5 text-left flex flex-col justify-between gap-2.5 shadow-[0_2px_8px_rgba(20,41,30,0.03)] active:scale-[0.98] transition cursor-pointer ${style.cardClass}`}
+                        className={`rounded-[24px] p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer ${style.cardClass}`}
                       >
-                        <span className="text-base font-extrabold text-[#14291E] truncate">
+                        <span className="text-base font-extrabold text-[#102419] truncate">
                           {shortName}
                         </span>
 
@@ -788,13 +816,13 @@ export function HomePage({
                             variant="empty"
                             className="w-13 h-13 shrink-0"
                           />
-                          <span className="text-base font-extrabold text-[#1F8449] inline-flex items-center gap-1">
-                            <Play className="w-4 h-4" aria-hidden="true" />
+                          <span className="text-base font-extrabold text-[#186F3D] inline-flex items-center gap-1">
+                            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                             <span>Mulai</span>
                           </span>
                         </div>
 
-                        <div className="w-full h-2 rounded-full bg-[#EDF3EF]" />
+                        <div className="w-full h-1.5 rounded-full bg-[#E7EFEA]" />
                       </button>
                     );
                   }
@@ -823,13 +851,15 @@ export function HomePage({
                       key={box.id}
                       type="button"
                       onClick={() => openBoxSheet(box)}
-                      className={`rounded-3xl border p-3.5 text-left flex flex-col justify-between gap-2.5 shadow-[0_2px_8px_rgba(20,41,30,0.04)] active:scale-[0.98] transition cursor-pointer ${style.cardClass}`}
+                      className={`rounded-[24px] p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer ${style.cardClass}`}
                     >
-                      <div className="flex items-baseline justify-between gap-1">
-                        <span className="text-base font-extrabold text-[#14291E] truncate">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-base font-extrabold text-[#102419] truncate">
                           {shortName}
                         </span>
-                        <span className="text-sm font-extrabold text-[#4B6656] tabular-nums shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-xs font-extrabold tabular-nums shrink-0 ${style.agePillClass}`}
+                        >
                           H+{batch.age_days}
                         </span>
                       </div>
@@ -841,7 +871,7 @@ export function HomePage({
                         />
                         <div className="min-w-0">
                           <p
-                            className={`text-lg font-extrabold leading-tight truncate inline-flex items-center gap-1.5 ${style.statusColor}`}
+                            className={`text-base sm:text-lg font-extrabold leading-tight truncate inline-flex items-center gap-1.5 ${style.statusColor}`}
                           >
                             {(pred.feed_status === "needs_feed" ||
                               pred.feed_status === "soon") && (
@@ -859,7 +889,7 @@ export function HomePage({
                             <span>{primaryLine}</span>
                           </p>
                           {secondaryLine && (
-                            <p className="text-sm font-bold text-[#4A3B36] tabular-nums mt-0.5 truncate">
+                            <p className="text-xs sm:text-sm font-semibold text-[#664A42] tabular-nums mt-0.5 truncate">
                               {secondaryLine}
                             </p>
                           )}
@@ -867,10 +897,10 @@ export function HomePage({
                       </div>
 
                       <div
-                        className={`w-full h-2 rounded-full overflow-hidden ${style.barBg}`}
+                        className={`w-full h-1.5 rounded-full overflow-hidden ${style.barBg}`}
                       >
                         <div
-                          className={`h-full rounded-full ${style.barFill}`}
+                          className={`h-full rounded-full transition-all duration-300 ${style.barFill}`}
                           style={{ width: `${progressPct}%` }}
                         />
                       </div>
@@ -886,7 +916,7 @@ export function HomePage({
       {/* ==================== SHEET: AKSI BOKS ==================== */}
       {selectedBox && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0C1A12]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-enter"
           role="dialog"
           aria-modal="true"
           aria-labelledby="box-sheet-title"
@@ -894,7 +924,13 @@ export function HomePage({
             if (e.target === e.currentTarget) setSelectedBoxId(null);
           }}
         >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white border border-[#DCEAE0] p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+          <div className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#DCE7DF] p-5 pt-3 sm:pt-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_20px_50px_-12px_rgba(16,36,25,0.28)] animate-sheet-enter">
+            {/* Mobile Sheet Handle */}
+            <div
+              className="w-10 h-1 rounded-full bg-[#D0DDD5] mx-auto mb-1 sm:hidden"
+              aria-hidden="true"
+            />
+
             {/* Sheet Header */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
@@ -906,7 +942,7 @@ export function HomePage({
                   <div className="flex items-center gap-1.5">
                     <h3
                       id="box-sheet-title"
-                      className="text-xl font-extrabold text-[#123321] truncate"
+                      className="text-xl font-extrabold tracking-tight text-[#102419] truncate"
                     >
                       {selectedBox.name}
                     </h3>
@@ -925,15 +961,21 @@ export function HomePage({
                         setIsEditingBox((prev) => !prev);
                       }}
                       aria-label="Ubah boks"
-                      className="w-8 h-8 rounded-xl text-[#5A7265] hover:bg-[#F1F6F3] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                      className={`w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition cursor-pointer ${
+                        isEditingBox
+                          ? "bg-[#E5F4EA] text-[#186F3D]"
+                          : "text-[#5D7366] hover:bg-[#F1F5F2] hover:text-[#102419]"
+                      }`}
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                   </div>
                   {activeBatch && (
-                    <p className="text-sm font-bold text-[#1E7E45] tabular-nums">
+                    <span
+                      className={`mt-0.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold tabular-nums ${getBoxCardStyle(selectedBox).agePillClass}`}
+                    >
                       H+{activeBatch.age_days}
-                    </p>
+                    </span>
                   )}
                 </div>
               </div>
@@ -942,9 +984,9 @@ export function HomePage({
                 type="button"
                 onClick={() => setSelectedBoxId(null)}
                 aria-label="Tutup"
-                className="w-10 h-10 rounded-2xl bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#F1F5F2] hover:bg-[#E4ECE7] text-[#465E50] inline-flex items-center justify-center shrink-0 transition cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4.5 h-4.5" />
               </button>
             </div>
 
@@ -952,12 +994,12 @@ export function HomePage({
             {isEditingBox && (
               <form
                 onSubmit={(e) => void handleSaveBoxSettings(e)}
-                className="rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-4 space-y-3"
+                className="rounded-[20px] bg-[#F7FAF7] border border-[#DCE7DF] p-4 space-y-3"
               >
                 <div className="space-y-1">
                   <label
                     htmlFor="edit-box-name"
-                    className="block text-sm font-bold text-[#14291E]"
+                    className="block text-sm font-bold text-[#2F473A]"
                   >
                     Nama Boks
                   </label>
@@ -967,7 +1009,7 @@ export function HomePage({
                     required
                     value={editBoxName}
                     onChange={(e) => setEditBoxName(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-white border border-[#C6DFD1] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                    className="w-full min-h-[46px] px-3.5 rounded-[14px] bg-white border border-[#C9DDD0] text-base font-bold text-[#102419] focus:outline-none focus:ring-2 focus:ring-[#186F3D]/35 focus:border-[#186F3D] transition"
                   />
                 </div>
 
@@ -975,7 +1017,7 @@ export function HomePage({
                   <div className="space-y-1">
                     <label
                       htmlFor="edit-larvae-weight"
-                      className="block text-sm font-bold text-[#14291E]"
+                      className="block text-sm font-bold text-[#2F473A]"
                     >
                       Berat Larva Awal (gram)
                     </label>
@@ -988,7 +1030,7 @@ export function HomePage({
                       value={editLarvaeWeight}
                       onChange={(e) => setEditLarvaeWeight(e.target.value)}
                       placeholder="50"
-                      className="w-full min-h-[46px] px-3.5 rounded-xl bg-white border border-[#C6DFD1] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                      className="w-full min-h-[46px] px-3.5 rounded-[14px] bg-white border border-[#C9DDD0] text-base font-bold text-[#102419] focus:outline-none focus:ring-2 focus:ring-[#186F3D]/35 focus:border-[#186F3D] transition"
                     />
                   </div>
                 )}
@@ -998,16 +1040,16 @@ export function HomePage({
                     <button
                       type="button"
                       onClick={() => setConfirmHideBox(true)}
-                      className="text-sm font-bold text-[#DC2626] hover:underline cursor-pointer"
+                      className="text-sm font-bold text-[#D92D20] hover:underline cursor-pointer"
                     >
                       Hapus Boks
                     </button>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setConfirmHideBox(false)}
-                        className="px-3 py-2 rounded-xl bg-white text-sm font-bold text-[#4B6656] cursor-pointer"
+                        className="px-3 py-1.5 rounded-full bg-white border border-[#DCE7DF] text-xs font-bold text-[#465E50] cursor-pointer"
                       >
                         Batal
                       </button>
@@ -1015,7 +1057,7 @@ export function HomePage({
                         type="button"
                         disabled={isSavingBox}
                         onClick={() => void handleHideBox()}
-                        className="px-3 py-2 rounded-xl bg-[#DC2626] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-full bg-[#D92D20] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         Hapus
                       </button>
@@ -1025,7 +1067,7 @@ export function HomePage({
                   <button
                     type="submit"
                     disabled={isSavingBox}
-                    className="min-h-[42px] px-4 rounded-xl bg-[#1F8449] text-white text-sm font-extrabold disabled:opacity-50 cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-full bg-[#186F3D] hover:bg-[#135A31] text-white text-sm font-bold disabled:opacity-50 transition cursor-pointer"
                   >
                     Simpan
                   </button>
@@ -1034,7 +1076,7 @@ export function HomePage({
             )}
 
             {sheetError && (
-              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-4 py-3 text-sm font-bold text-[#B91C1C]">
+              <p className="rounded-[16px] bg-[#FEF1F0] border border-[#F5B7B1] px-4 py-3 text-sm font-bold text-[#B42318]">
                 {sheetError}
               </p>
             )}
@@ -1048,7 +1090,7 @@ export function HomePage({
                 <div className="space-y-2">
                   <label
                     htmlFor="start-larvae-gram"
-                    className="block text-base font-extrabold text-[#14291E]"
+                    className="block text-sm font-bold text-[#2F473A]"
                   >
                     Berat Awal Larva
                   </label>
@@ -1064,9 +1106,9 @@ export function HomePage({
                       value={larvaeGram}
                       onChange={(e) => setLarvaeGram(e.target.value)}
                       required
-                      className="w-full min-h-[56px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] pl-4 pr-18 text-2xl font-extrabold text-[#123321] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                      className="w-full min-h-[56px] rounded-[16px] border border-[#C9DDD0] bg-[#F7FAF7] pl-4 pr-18 text-2xl font-extrabold text-[#102419] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#186F3D]/35 focus:border-[#186F3D] focus:bg-white transition"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-base font-extrabold text-[#4B6656]">
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#567062]">
                       gram
                     </span>
                   </div>
@@ -1077,22 +1119,16 @@ export function HomePage({
                         key={g}
                         type="button"
                         onClick={() => setLarvaeGram(String(g))}
-                        className={`min-h-[44px] rounded-xl text-sm font-extrabold border transition cursor-pointer ${
+                        className={`min-h-[42px] rounded-[12px] text-sm font-bold border transition cursor-pointer ${
                           larvaeGram === String(g)
-                            ? "bg-[#1F8449] text-white border-[#1F8449]"
-                            : "bg-[#F6FAF4] text-[#24402F] border-[#D5E6DA] hover:bg-[#E7F5EC]"
+                            ? "bg-[#186F3D] text-white border-[#186F3D] shadow-[0_2px_6px_rgba(24,111,61,0.22)]"
+                            : "bg-[#F7FAF7] text-[#2F473A] border-[#D6E5DC] hover:bg-[#EBF5EE] hover:border-[#A8D5B9]"
                         }`}
                       >
                         {g} g
                       </button>
                     ))}
                   </div>
-
-                  {dayOneEstimate > 0 && (
-                    <p className="text-sm font-bold text-[#1E7E45]">
-                      &nbsp;
-                    </p>
-                  )}
                 </div>
 
                 <DatePickerField
@@ -1105,35 +1141,35 @@ export function HomePage({
                 <button
                   type="submit"
                   disabled={isStartingCycle}
-                  className="w-full min-h-[54px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-[#196E3C] active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full min-h-[54px] rounded-[16px] bg-[#186F3D] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_3px_12px_rgba(24,111,61,0.24)] hover:bg-[#135A31] active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
                 >
-                  <Play className="w-5 h-5" aria-hidden="true" />
+                  <Play className="w-4.5 h-4.5 fill-current" aria-hidden="true" />
                   <span>{isStartingCycle ? "Memulai..." : "Mulai Siklus"}</span>
                 </button>
               </form>
             ) : (
               /* CASE B: ACTIVE -> PREDIKSI & BERI MAKAN (GRAM) */
               <div className="space-y-4">
-                {/* 2 Colorful Stat Cards */}
+                {/* 2 Semantic Stat Cards */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <div
-                    className={`rounded-2xl border p-3.5 ${
+                    className={`rounded-[18px] border p-3.5 ${
                       activeBatch.prediction.feed_status === "needs_feed" ||
                       activeBatch.prediction.feed_status === "soon"
-                        ? "bg-[#FFF2EE] border-[#E0532C]"
+                        ? "bg-[#FFF6F3] border-[#EE987E]"
                         : activeBatch.prediction.feed_status === "harvest_ready"
-                          ? "bg-[#F5F0FF] border-[#8B5CF6]"
-                          : "bg-[#EAF8EE] border-[#86C99E]"
+                          ? "bg-[#F8F5FF] border-[#B69BF8]"
+                          : "bg-[#EBF7EF] border-[#B8DFC6]"
                     }`}
                   >
-                    <p className="text-sm font-bold text-[#4B5850]">
+                    <p className="text-xs font-semibold text-[#567062]">
                       Makan Lagi
                     </p>
                     <p
                       className={`text-xl font-extrabold mt-0.5 leading-tight ${
                         activeBatch.prediction.feed_status === "needs_feed" ||
                         activeBatch.prediction.feed_status === "soon"
-                          ? "text-[#B83214]"
+                          ? "text-[#B93815]"
                           : activeBatch.prediction.feed_status ===
                               "harvest_ready"
                             ? "text-[#5B21B6]"
@@ -1144,13 +1180,13 @@ export function HomePage({
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#F6FAF4] border border-[#DCEAE0] p-3.5">
-                    <p className="text-sm font-bold text-[#4B6656]">
+                  <div className="rounded-[18px] bg-[#F7FAF7] border border-[#DCE7DF] p-3.5">
+                    <p className="text-xs font-semibold text-[#567062]">
                       {activeBatch.prediction.feed_status === "harvest_ready"
                         ? "Total Pakan"
                         : "Takaran"}
                     </p>
-                    <p className="text-xl font-extrabold text-[#123321] tabular-nums mt-0.5 leading-tight">
+                    <p className="text-xl font-extrabold text-[#102419] tabular-nums mt-0.5 leading-tight">
                       {activeBatch.prediction.feed_status === "harvest_ready"
                         ? formatGram(activeBatch.total_feed_gram)
                         : activeBatch.prediction.recommended_feed_gram
@@ -1164,11 +1200,11 @@ export function HomePage({
                 {activeBatch.prediction.feed_status === "no_weight" && (
                   <form
                     onSubmit={(e) => void handleQuickSaveInitialWeight(e)}
-                    className="rounded-2xl bg-[#FEF5D6] border border-[#F4CA64] p-3.5 space-y-2.5"
+                    className="rounded-[18px] bg-[#FFF8E6] border border-[#F2CF78] p-3.5 space-y-2.5"
                   >
                     <label
                       htmlFor="quick-larvae-weight"
-                      className="block text-sm font-extrabold text-[#7A4B11]"
+                      className="block text-sm font-bold text-[#92400E]"
                     >
                       Berat Awal Larva (gram)
                     </label>
@@ -1182,12 +1218,12 @@ export function HomePage({
                         value={quickWeightInput}
                         onChange={(e) => setQuickWeightInput(e.target.value)}
                         required
-                        className="flex-1 min-h-[46px] px-3.5 rounded-xl bg-white border border-[#E8C567] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                        className="flex-1 min-h-[46px] px-3.5 rounded-[14px] bg-white border border-[#EBC66E] text-base font-bold text-[#102419] focus:outline-none focus:ring-2 focus:ring-[#186F3D]/35"
                       />
                       <button
                         type="submit"
                         disabled={isSavingWeight}
-                        className="min-h-[46px] px-4 rounded-xl bg-[#1F8449] text-white text-sm font-extrabold disabled:opacity-50 cursor-pointer"
+                        className="min-h-[46px] px-4 rounded-[14px] bg-[#186F3D] hover:bg-[#135A31] text-white text-sm font-bold disabled:opacity-50 transition cursor-pointer"
                       >
                         Simpan
                       </button>
@@ -1202,7 +1238,7 @@ export function HomePage({
                 >
                   <label
                     htmlFor="feed-gram-input"
-                    className="block text-base font-extrabold text-[#14291E]"
+                    className="block text-sm font-bold text-[#2F473A]"
                   >
                     Beri Makan
                   </label>
@@ -1218,9 +1254,9 @@ export function HomePage({
                       value={feedGram}
                       onChange={(e) => setFeedGram(e.target.value)}
                       required
-                      className="w-full min-h-[56px] rounded-2xl border border-[#C6DFD1] bg-[#F6FAF4] pl-4 pr-18 text-2xl font-extrabold text-[#123321] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                      className="w-full min-h-[56px] rounded-[16px] border border-[#C9DDD0] bg-[#F7FAF7] pl-4 pr-18 text-2xl font-extrabold text-[#102419] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#186F3D]/35 focus:border-[#186F3D] focus:bg-white transition"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-base font-extrabold text-[#4B6656]">
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#567062]">
                       gram
                     </span>
                   </div>
@@ -1239,12 +1275,12 @@ export function HomePage({
                           key={g}
                           type="button"
                           onClick={() => setFeedGram(String(g))}
-                          className={`min-h-[44px] px-1 rounded-xl text-sm font-extrabold border transition cursor-pointer ${
+                          className={`min-h-[42px] px-1 rounded-[12px] text-sm font-bold border transition cursor-pointer ${
                             isSelected
-                              ? "bg-[#1F8449] text-white border-[#1F8449]"
+                              ? "bg-[#186F3D] text-white border-[#186F3D] shadow-[0_2px_6px_rgba(24,111,61,0.22)]"
                               : isRecommended
-                                ? "bg-[#E7F5EC] text-[#145C32] border-[#62B87F]"
-                                : "bg-[#F6FAF4] text-[#24402F] border-[#D5E6DA] hover:bg-[#E7F5EC]"
+                                ? "bg-[#E5F4EA] text-[#145C32] border-[#82C99C] hover:bg-[#D8EFE0]"
+                                : "bg-[#F7FAF7] text-[#2F473A] border-[#D6E5DC] hover:bg-[#EBF5EE]"
                           }`}
                         >
                           {g} g
@@ -1256,17 +1292,17 @@ export function HomePage({
                   <button
                     type="submit"
                     disabled={isSavingFeed}
-                    className="w-full min-h-[54px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-[#196E3C] active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+                    className="w-full min-h-[54px] rounded-[16px] bg-[#186F3D] text-white text-base font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_3px_12px_rgba(24,111,61,0.24)] hover:bg-[#135A31] active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
                   >
-                    <Utensils className="w-5 h-5" aria-hidden="true" />
+                    <Utensils className="w-4.5 h-4.5" aria-hidden="true" />
                     <span>{isSavingFeed ? "Menyimpan..." : "Simpan Pakan"}</span>
                   </button>
                 </form>
 
-                {/* Recent Feedings (only shown when entries exist) */}
+                {/* Recent Feedings */}
                 {!isLoadingFeedings && feedings.length > 0 && (
                   <div className="space-y-2 pt-1">
-                    <p className="text-sm font-extrabold text-[#4B6656]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#5D7366]">
                       Riwayat
                     </p>
                     <ul className="space-y-1.5 max-h-36 overflow-y-auto">
@@ -1275,23 +1311,23 @@ export function HomePage({
                         return (
                           <li
                             key={item.id}
-                            className="rounded-2xl bg-[#F6FAF4] border border-[#E2EDE5] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                            className="rounded-[14px] bg-[#F7FAF7] border border-[#E2ECE6] px-3.5 py-2.5 flex items-center justify-between gap-2"
                           >
-                            <div className="flex items-center gap-3">
-                              <span className="text-sm font-bold text-[#4B6656] [word-spacing:0.25em]">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="text-xs sm:text-sm font-semibold text-[#567062] [word-spacing:0.2em] truncate">
                                 {formatFullDateId(item.feed_date)}
                               </span>
-                              <span className="text-base font-extrabold text-[#123321] tabular-nums">
+                              <span className="text-sm sm:text-base font-extrabold text-[#102419] tabular-nums shrink-0">
                                 {formatGram(item.amount_gram)}
                               </span>
                             </div>
 
                             {isConfirming ? (
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteFeedId(null)}
-                                  className="px-3 py-1.5 rounded-xl bg-white text-sm font-bold text-[#4B6656] cursor-pointer"
+                                  className="px-2.5 py-1 rounded-full bg-white border border-[#DCE7DF] text-xs font-bold text-[#465E50] cursor-pointer"
                                 >
                                   Batal
                                 </button>
@@ -1301,7 +1337,7 @@ export function HomePage({
                                   onClick={() =>
                                     void handleDeleteFeeding(item.id)
                                   }
-                                  className="px-3 py-1.5 rounded-xl bg-[#DC2626] text-white text-sm font-extrabold cursor-pointer disabled:opacity-50"
+                                  className="px-2.5 py-1 rounded-full bg-[#D92D20] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                                 >
                                   Hapus
                                 </button>
@@ -1311,7 +1347,7 @@ export function HomePage({
                                 type="button"
                                 onClick={() => setConfirmDeleteFeedId(item.id)}
                                 aria-label="Hapus pakan"
-                                className="w-9 h-9 rounded-xl text-[#7A9184] hover:text-[#DC2626] hover:bg-[#FEE7E5] inline-flex items-center justify-center cursor-pointer"
+                                className="w-8 h-8 rounded-full text-[#7C9185] hover:text-[#D92D20] hover:bg-[#FEF1F0] inline-flex items-center justify-center transition cursor-pointer shrink-0"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -1332,10 +1368,10 @@ export function HomePage({
                       setSelectedBoxId(null);
                       onGoToHarvest(batchId);
                     }}
-                    className={`w-full min-h-[50px] rounded-2xl text-base font-extrabold inline-flex items-center justify-center gap-2 border transition cursor-pointer ${
+                    className={`w-full min-h-[50px] rounded-[16px] text-base font-extrabold inline-flex items-center justify-center gap-2 border transition cursor-pointer ${
                       activeBatch.prediction.feed_status === "harvest_ready"
-                        ? "bg-[#F5F0FF] border-[#8B5CF6] text-[#5B21B6] hover:bg-[#EDE4FF]"
-                        : "bg-[#F3F8F5] border-[#D4E6DA] text-[#1C5A35] hover:bg-[#E7F4EB]"
+                        ? "bg-[#F8F5FF] border-[#B69BF8] text-[#5B21B6] hover:bg-[#EDE8FE]"
+                        : "bg-[#F5F9F6] border-[#D6E5DC] text-[#186F3D] hover:bg-[#E7F4EB]"
                     }`}
                   >
                     <span>Catat Panen</span>
@@ -1351,7 +1387,7 @@ export function HomePage({
       {/* ==================== MODAL: TAMBAH BOKS ==================== */}
       {showAddBoxModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0C1A12]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-enter"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-box-title"
@@ -1359,11 +1395,16 @@ export function HomePage({
             if (e.target === e.currentTarget) setShowAddBoxModal(false);
           }}
         >
-          <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-white border border-[#DCEAE0] p-5 space-y-4 shadow-xl">
+          <div className="w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#DCE7DF] p-5 pt-3 sm:pt-5 space-y-4 shadow-[0_20px_50px_-12px_rgba(16,36,25,0.28)] animate-sheet-enter">
+            <div
+              className="w-10 h-1 rounded-full bg-[#D0DDD5] mx-auto mb-1 sm:hidden"
+              aria-hidden="true"
+            />
+
             <div className="flex items-center justify-between">
               <h3
                 id="add-box-title"
-                className="text-lg font-extrabold text-[#14291E]"
+                className="text-lg font-extrabold tracking-tight text-[#102419]"
               >
                 Tambah Boks
               </h3>
@@ -1371,14 +1412,14 @@ export function HomePage({
                 type="button"
                 onClick={() => setShowAddBoxModal(false)}
                 aria-label="Tutup"
-                className="w-10 h-10 rounded-2xl bg-[#F1F6F3] text-[#4B6656] inline-flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#F1F5F2] hover:bg-[#E4ECE7] text-[#465E50] inline-flex items-center justify-center transition cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4.5 h-4.5" />
               </button>
             </div>
 
             {boxModalError && (
-              <p className="rounded-2xl bg-[#FEE7E5] border border-[#F7B2AC] px-4 py-3 text-sm font-bold text-[#B91C1C]">
+              <p className="rounded-[16px] bg-[#FEF1F0] border border-[#F5B7B1] px-4 py-3 text-sm font-bold text-[#B42318]">
                 {boxModalError}
               </p>
             )}
@@ -1387,7 +1428,7 @@ export function HomePage({
               <div className="space-y-1.5">
                 <label
                   htmlFor="new-box-name"
-                  className="block text-base font-extrabold text-[#14291E]"
+                  className="block text-sm font-bold text-[#2F473A]"
                 >
                   Nama Boks
                 </label>
@@ -1398,7 +1439,7 @@ export function HomePage({
                   value={newBoxName}
                   onChange={(e) => setNewBoxName(e.target.value)}
                   placeholder="Boks 13"
-                  className="w-full min-h-[52px] px-4 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-bold text-[#14291E] focus:outline-none focus:ring-2 focus:ring-[#1F8449]"
+                  className="w-full min-h-[52px] px-4 rounded-[16px] bg-[#F7FAF7] border border-[#C9DDD0] text-base font-bold text-[#102419] focus:outline-none focus:ring-2 focus:ring-[#186F3D]/35 focus:border-[#186F3D] focus:bg-white transition"
                 />
               </div>
 
@@ -1406,14 +1447,14 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => setShowAddBoxModal(false)}
-                  className="min-h-[48px] rounded-2xl bg-[#F2F6F3] text-base font-bold text-[#4B6656] cursor-pointer"
+                  className="min-h-[48px] rounded-[16px] bg-[#F1F5F2] hover:bg-[#E5ECE7] text-base font-bold text-[#465E50] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingBox}
-                  className="min-h-[48px] rounded-2xl bg-[#1F8449] text-white text-base font-extrabold hover:bg-[#196E3C] disabled:opacity-50 cursor-pointer"
+                  className="min-h-[48px] rounded-[16px] bg-[#186F3D] hover:bg-[#135A31] text-white text-base font-extrabold shadow-[0_2px_8px_rgba(24,111,61,0.22)] disabled:opacity-50 transition cursor-pointer"
                 >
                   {isSavingBox ? "..." : "Simpan"}
                 </button>

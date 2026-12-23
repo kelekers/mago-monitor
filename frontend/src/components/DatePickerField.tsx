@@ -63,7 +63,7 @@ export function DatePickerField({
     <div className="space-y-1.5">
       <label
         htmlFor={id}
-        className="block text-base font-extrabold text-[#14291E]"
+        className="block text-sm font-bold text-[#2F473A]"
       >
         {label}
       </label>
@@ -72,17 +72,16 @@ export function DatePickerField({
         <button
           type="button"
           onClick={handleOpenPicker}
-          className="w-full min-h-[54px] px-4 rounded-2xl bg-[#F6FAF4] border border-[#C6DFD1] text-base font-bold text-[#123321] flex items-center justify-between gap-2 hover:border-[#62B87F] focus:outline-none focus:ring-2 focus:ring-[#1F8449] transition cursor-pointer"
+          className="w-full min-h-[54px] px-4 rounded-[16px] bg-[#F7FAF7] border border-[#C9DDD0] text-base font-bold text-[#102419] flex items-center justify-between gap-2 hover:border-[#6EB88B] hover:bg-[#F2F8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/35 focus-visible:border-[#186F3D] transition cursor-pointer"
         >
           <span className="inline-flex items-baseline gap-2.5 tracking-wide">
             <span className="tabular-nums">{parts.day}</span>
             {parts.month && <span>{parts.month}</span>}
             {parts.year && <span className="tabular-nums">{parts.year}</span>}
           </span>
-          <Calendar
-            className="w-5 h-5 text-[#1F8449] shrink-0"
-            aria-hidden="true"
-          />
+          <span className="w-8 h-8 rounded-full bg-[#E5F4EA] text-[#186F3D] inline-flex items-center justify-center shrink-0">
+            <Calendar className="w-4 h-4" aria-hidden="true" />
+          </span>
         </button>
 
         <input
