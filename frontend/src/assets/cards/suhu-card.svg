@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none">
+  <!-- Soft layered botanical sage waves -->
+  <path
+    d="M18 160C54 128 86 92 146 66C184 50 216 32 240 16V160H18Z"
+    fill="#DFEFE0"
+    fill-opacity="0.72"
+  />
+  <path
+    d="M66 160C102 126 140 100 186 84C208 76 226 68 240 58V160H66Z"
+    fill="#C5E2C8"
+    fill-opacity="0.68"
+  />
+  <path
+    d="M116 160C148 138 184 122 240 104V160H116Z"
+    fill="#AED5B3"
+    fill-opacity="0.52"
+  />
+
+  <!-- Soft translucent thermometer icon in bottom-right -->
+  <g stroke="#7FA984" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+    <!-- Outer body -->
+    <path
+      d="M168 58C168 50.268 174.268 44 182 44C189.732 44 196 50.268 196 58V100.5C202.9 104.8 207.5 112.4 207.5 121.2C207.5 135.2 196.1 146.5 182 146.5C167.9 146.5 156.5 135.2 156.5 121.2C156.5 112.4 161.1 104.8 168 100.5V58Z"
+      fill="#B8D8BC"
+      fill-opacity="0.35"
+    />
+    <!-- Inner mercury stem & bulb -->
+    <line x1="182" y1="74" x2="182" y2="112" stroke="#7FA984" stroke-width="6.5" />
+    <circle cx="182" cy="121.2" r="12.5" fill="#7FA984" stroke="none" />
+    <!-- Scale tick marks on right -->
+    <line x1="210" y1="54" x2="220" y2="54" stroke-width="5" />
+    <line x1="210" y1="67" x2="217" y2="67" stroke-width="5" />
+    <line x1="210" y1="80" x2="220" y2="80" stroke-width="5" />
+    <line x1="210" y1="93" x2="217" y2="93" stroke-width="5" />
+  </g>
+</svg>

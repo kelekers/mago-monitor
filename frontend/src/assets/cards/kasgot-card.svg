@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none">
+  <!-- Soft layered warm amber-earth waves -->
+  <path
+    d="M14 160C50 128 88 94 148 66C186 48 216 30 240 14V160H14Z"
+    fill="#F9EFE0"
+    fill-opacity="0.82"
+  />
+  <path
+    d="M62 160C98 128 138 102 186 86C208 78 226 68 240 56V160H62Z"
+    fill="#F0DAB8"
+    fill-opacity="0.74"
+  />
+  <path
+    d="M112 160C148 136 186 120 240 102V160H112Z"
+    fill="#E3C393"
+    fill-opacity="0.56"
+  />
+
+  <!-- Soft translucent organic compost mound & sprout icon in bottom-right -->
+  <g stroke="#B8874B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+    <!-- Compost mound -->
+    <path
+      d="M146 142C154 123 169 114 186 114C203 114 218 123 226 142H146Z"
+      fill="#D7AF78"
+      fill-opacity="0.52"
+    />
+    <!-- Sprout stem -->
+    <path d="M186 114V74" />
+    <!-- Left leaf -->
+    <path
+      d="M186 86C186 68 171 57 154 60C156 77 170 86 186 86Z"
+      fill="#C89B62"
+      fill-opacity="0.45"
+    />
+    <!-- Right leaf -->
+    <path
+      d="M186 80C186 61 201 50 218 53C216 70 202 80 186 80Z"
+      fill="#C89B62"
+      fill-opacity="0.55"
+    />
+  </g>
+</svg>

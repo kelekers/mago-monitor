@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none">
+  <!-- Soft layered fresh botanical waves -->
+  <path
+    d="M16 160C52 126 88 92 148 64C186 47 216 30 240 14V160H16Z"
+    fill="#DDF0E3"
+    fill-opacity="0.75"
+  />
+  <path
+    d="M64 160C100 126 138 100 186 84C208 76 226 66 240 54V160H64Z"
+    fill="#BFE2CB"
+    fill-opacity="0.7"
+  />
+  <path
+    d="M114 160C148 136 186 120 240 100V160H114Z"
+    fill="#A5D3B6"
+    fill-opacity="0.54"
+  />
+
+  <!-- Soft translucent stylized segmented maggot & leaf in bottom-right -->
+  <g stroke="#70A382" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+    <!-- Subtle leaf curve beneath -->
+    <path
+      d="M138 132C158 142 194 142 222 126"
+      stroke="#70A382"
+      stroke-width="5.5"
+    />
+    <!-- Segmented curved maggot silhouette -->
+    <ellipse cx="206" cy="112" rx="13" ry="12" transform="rotate(14 206 112)" fill="#B8DEC4" fill-opacity="0.55" />
+    <ellipse cx="190" cy="105" rx="15" ry="14" transform="rotate(16 190 105)" fill="#C6E5D0" fill-opacity="0.6" />
+    <ellipse cx="172" cy="98" rx="16" ry="15" transform="rotate(12 172 98)" fill="#D3ECDB" fill-opacity="0.65" />
+    <ellipse cx="154" cy="95" rx="15" ry="14" transform="rotate(4 154 95)" fill="#E0F2E6" fill-opacity="0.7" />
+    <!-- Friendly tiny eyes -->
+    <circle cx="147" cy="94" r="2.6" fill="#70A382" stroke="none" />
+    <circle cx="156" cy="95" r="2.6" fill="#70A382" stroke="none" />
+  </g>
+</svg>

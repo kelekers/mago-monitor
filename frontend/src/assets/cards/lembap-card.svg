@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none">
+  <!-- Soft layered aqua-mint mist waves -->
+  <path
+    d="M12 160C48 126 88 94 148 64C186 45 216 26 240 10V160H12Z"
+    fill="#E0F1F1"
+    fill-opacity="0.78"
+  />
+  <path
+    d="M60 160C96 124 136 102 184 86C208 78 226 66 240 52V160H60Z"
+    fill="#C0E0DF"
+    fill-opacity="0.72"
+  />
+  <path
+    d="M112 160C148 134 186 116 240 94V160H112Z"
+    fill="#A4D1CE"
+    fill-opacity="0.58"
+  />
+
+  <!-- Soft translucent water droplet icon in bottom-right -->
+  <g opacity="0.82">
+    <path
+      d="M188 46C188 46 153 86.5 153 111.5C153 130.8 168.7 146.5 188 146.5C207.3 146.5 223 130.8 223 111.5C223 86.5 188 46 188 46Z"
+      fill="#8CBDBB"
+      fill-opacity="0.62"
+    />
+    <!-- Inner curved specular droplet highlight -->
+    <path
+      d="M172 114C172 124.2 179.4 132.4 189.2 133.6"
+      stroke="#E6F4F3"
+      stroke-width="6"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

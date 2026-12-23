@@ -4,17 +4,19 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import {
   CheckCircle2,
   ChevronDown,
   PackageCheck,
-  Sprout,
   Trash2,
   X,
 } from "lucide-react";
 
+import kasgotCardBg from "../assets/cards/kasgot-card.svg";
+import maggotCardBg from "../assets/cards/maggot-card.svg";
 import { DatePickerField } from "../components/DatePickerField";
 import {
   ApiError,
@@ -286,38 +288,35 @@ export function HarvestPage({
       ) : (
         <>
           {/* 1. RINGKASAN TOTAL PANEN */}
-          <section
-            aria-label="Total panen"
-            className="rounded-[28px] bg-gradient-to-br from-[#E6F5EA] via-[#EFF9F2] to-[#DFF1E4] border border-[#C5E4CF] p-4 sm:p-5 shadow-[0_6px_24px_-6px_rgba(24,111,61,0.09)]"
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-[20px] bg-white/95 border border-black/[0.04] p-3.5 sm:p-4 shadow-[0_2px_10px_-2px_rgba(16,36,25,0.06)] flex flex-col gap-2.5">
-                <div className="w-10 h-10 rounded-[14px] bg-[#E5F4EA] text-[#186F3D] flex items-center justify-center">
-                  <PackageCheck className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-[#145C32] tracking-tight tabular-nums leading-none">
-                    {formatKg(summary?.total_maggot_kg ?? 0)}
-                  </p>
-                  <p className="mt-1.5 text-sm font-semibold text-[#567062]">
-                    Maggot
-                  </p>
-                </div>
-              </div>
+          <section aria-label="Total panen" className="grid grid-cols-2 gap-3">
+            {/* Total Maggot */}
+            <div
+              className="metric-card rounded-[24px] bg-white border border-[#E1EAE4] p-4 sm:p-5 min-h-[116px] sm:min-h-[126px] shadow-[0_3px_14px_-3px_rgba(16,36,25,0.06)] flex flex-col justify-between"
+              style={
+                { "--metric-bg": `url("${maggotCardBg}")` } as CSSProperties
+              }
+            >
+              <p className="text-sm sm:text-base font-bold text-[#3B5245]">
+                Maggot
+              </p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-[#145C32] tracking-tight tabular-nums leading-none">
+                {formatKg(summary?.total_maggot_kg ?? 0)}
+              </p>
+            </div>
 
-              <div className="rounded-[20px] bg-white/95 border border-black/[0.04] p-3.5 sm:p-4 shadow-[0_2px_10px_-2px_rgba(16,36,25,0.06)] flex flex-col gap-2.5">
-                <div className="w-10 h-10 rounded-[14px] bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
-                  <Sprout className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-[#92400E] tracking-tight tabular-nums leading-none">
-                    {formatKg(summary?.total_kasgot_kg ?? 0)}
-                  </p>
-                  <p className="mt-1.5 text-sm font-semibold text-[#567062]">
-                    Kasgot
-                  </p>
-                </div>
-              </div>
+            {/* Total Kasgot */}
+            <div
+              className="metric-card rounded-[24px] bg-white border border-[#E1EAE4] p-4 sm:p-5 min-h-[116px] sm:min-h-[126px] shadow-[0_3px_14px_-3px_rgba(16,36,25,0.06)] flex flex-col justify-between"
+              style={
+                { "--metric-bg": `url("${kasgotCardBg}")` } as CSSProperties
+              }
+            >
+              <p className="text-sm sm:text-base font-bold text-[#3B5245]">
+                Kasgot
+              </p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-[#92400E] tracking-tight tabular-nums leading-none">
+                {formatKg(summary?.total_kasgot_kg ?? 0)}
+              </p>
             </div>
           </section>
 

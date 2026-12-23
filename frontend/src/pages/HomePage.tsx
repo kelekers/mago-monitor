@@ -3,24 +3,29 @@ import {
   useEffect,
   useMemo,
   useState,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Droplets,
   PackageCheck,
   Pencil,
   Play,
   Plus,
-  Thermometer,
   Trash2,
   Utensils,
+  Wifi,
+  WifiOff,
   X,
 } from "lucide-react";
 
+import lembapCardBg from "../assets/cards/lembap-card.svg";
+import suhuCardBg from "../assets/cards/suhu-card.svg";
+import maggotHeroImg from "../assets/maggot-hero.png";
 import { DatePickerField } from "../components/DatePickerField";
-import { MaggotCircleIcon, MaggotMascot } from "../components/MaggotMascot";
+import { MaggotCircleIcon } from "../components/MaggotMascot";
 import {
   ApiError,
   addBatchFeeding,
@@ -90,21 +95,25 @@ function getHeroSummary(
   if (isOffline) {
     return {
       title: "Offline",
+      defaultSub: "Cek Wi-Fi & listrik",
       heroBg:
-        "from-[#FEF1F0] via-[#FFF6F5] to-[#FDE6E4] border-[#F5BDB8] shadow-[0_6px_24px_-6px_rgba(180,35,24,0.12)]",
-      titleColor: "text-[#B42318]",
-      tipBg: "bg-white/80 text-[#991B1B] border-[#F5BDB8]",
-      mood: "sleepy" as const,
+        "from-[#FEF1F0] via-[#FFF6F5] to-[#FDE8E6] border-[#F5C2BC] shadow-[0_4px_18px_-4px_rgba(180,35,24,0.1)]",
+      iconBg: "bg-[#D92D20] text-white",
+      titleColor: "text-[#991B1B]",
+      subColor: "text-[#B42318]/85",
+      kind: "offline" as const,
     };
   }
   if (status === "danger") {
     return {
       title: "Panas!",
+      defaultSub: "Buka ventilasi & aduk media",
       heroBg:
-        "from-[#FEF1F0] via-[#FFF6F5] to-[#FDE6E4] border-[#F5BDB8] shadow-[0_6px_24px_-6px_rgba(180,35,24,0.12)]",
-      titleColor: "text-[#B42318]",
-      tipBg: "bg-white/80 text-[#991B1B] border-[#F5BDB8]",
-      mood: "warm" as const,
+        "from-[#FEF1F0] via-[#FFF6F5] to-[#FDE8E6] border-[#F5C2BC] shadow-[0_4px_18px_-4px_rgba(180,35,24,0.1)]",
+      iconBg: "bg-[#D92D20] text-white",
+      titleColor: "text-[#991B1B]",
+      subColor: "text-[#B42318]/85",
+      kind: "danger" as const,
     };
   }
   if (status === "warning") {
@@ -115,20 +124,24 @@ function getHeroSummary(
     else if (hum !== null && hum > 75) label = "Basah";
     return {
       title: label,
+      defaultSub: "Perlu penyesuaian",
       heroBg:
-        "from-[#FFF8E6] via-[#FFFBF0] to-[#FEF0C7] border-[#F2CF78] shadow-[0_6px_24px_-6px_rgba(146,64,14,0.1)]",
+        "from-[#FFF8E6] via-[#FFFBF0] to-[#FEF0C7] border-[#F2CF78] shadow-[0_4px_18px_-4px_rgba(146,64,14,0.09)]",
+      iconBg: "bg-[#D97706] text-white",
       titleColor: "text-[#92400E]",
-      tipBg: "bg-white/80 text-[#78350F] border-[#F2CF78]",
-      mood: "warm" as const,
+      subColor: "text-[#92400E]/85",
+      kind: "warning" as const,
     };
   }
   return {
-    title: "Aman",
+    title: "Sensor Aktif",
+    defaultSub: "Suhu & lembap aman",
     heroBg:
-      "from-[#E6F5EA] via-[#EFF9F2] to-[#DFF1E4] border-[#C5E4CF] shadow-[0_6px_24px_-6px_rgba(24,111,61,0.09)]",
-    titleColor: "text-[#145C32]",
-    tipBg: "bg-white/80 text-[#145C32] border-[#C5E4CF]",
-    mood: "happy" as const,
+      "from-[#E6F4E7] via-[#EFF8EE] to-[#E2F2E3] border-[#CBE5CE] shadow-[0_4px_18px_-4px_rgba(24,111,61,0.08)]",
+    iconBg: "bg-[#186F3D] text-white",
+    titleColor: "text-[#102419]",
+    subColor: "text-[#465E50]",
+    kind: "optimal" as const,
   };
 }
 
@@ -670,66 +683,87 @@ export function HomePage({
         </div>
       ) : (
         <>
-          {/* 1. HERO SUHU & LEMBAP + MASKOT MAGOBOX */}
-          <section
-            aria-label="Suhu dan kelembapan"
-            className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br border p-4 sm:p-5 space-y-4 ${hero.heroBg}`}
-          >
-            <div className="pointer-events-none absolute -top-1 right-2 select-none">
-              <MaggotMascot
-                mood={hero.mood}
-                className="w-28 h-20 sm:w-32 sm:h-24 drop-shadow-xs"
-              />
-            </div>
-
-            <div className="relative z-10 pr-28 pt-0.5 space-y-1.5">
-              <h2
-                className={`text-2xl sm:text-[26px] font-extrabold tracking-tight leading-tight ${hero.titleColor}`}
+          {/* 1. HERO STATUS BANNER (3D POP-OUT LEAF) + SUHU & LEMBAP CARDS */}
+          <section aria-label="Suhu dan kelembapan" className="space-y-3">
+            {/* Slim Status Banner with Top-Only 3D Pop-Out Maggot & Leaf */}
+            <div className="relative pt-6 sm:pt-7">
+              <div
+                className={`relative rounded-[24px] bg-gradient-to-r border px-4 py-3.5 sm:px-5 sm:py-4 min-h-[84px] sm:min-h-[92px] flex items-center ${hero.heroBg}`}
               >
-                {hero.title}
-              </h2>
-              {heroTip && (
-                <p
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-bold leading-snug ${hero.tipBg}`}
+                {/* Clip flush to left, right & bottom rounded edges while letting top leaf + sparks pop above frame */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute inset-x-0 bottom-0 -top-10 sm:-top-12 overflow-hidden rounded-b-[23px] rounded-tr-[46px]"
                 >
-                  {heroTip}
-                </p>
-              )}
+                  <img
+                    src={maggotHeroImg}
+                    alt=""
+                    className="absolute right-0 -bottom-3 sm:-bottom-3.5 h-[120px] sm:h-[142px] w-auto max-w-none object-contain"
+                  />
+                </div>
+
+                <div className="relative z-10 flex items-center gap-3 pr-40 sm:pr-56 min-w-0">
+                  <div
+                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 shadow-xs ${hero.iconBg}`}
+                  >
+                    {hero.kind === "offline" ? (
+                      <WifiOff className="w-5 h-5" aria-hidden="true" />
+                    ) : hero.kind === "optimal" ? (
+                      <Wifi className="w-5 h-5" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h2
+                      className={`text-lg sm:text-xl font-extrabold tracking-tight leading-tight truncate ${hero.titleColor}`}
+                    >
+                      {hero.title}
+                    </h2>
+                    <p
+                      className={`text-xs sm:text-sm font-semibold leading-snug mt-0.5 line-clamp-2 ${hero.subColor}`}
+                    >
+                      {heroTip ?? hero.defaultSub}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="relative z-10 grid grid-cols-2 gap-3">
+            {/* Separate Suhu & Lembap Cards */}
+            <div className="grid grid-cols-2 gap-3">
               {/* Suhu */}
-              <div className="rounded-[20px] bg-white/95 border border-black/[0.04] p-3.5 sm:p-4 shadow-[0_2px_10px_-2px_rgba(16,36,25,0.06)] flex flex-col gap-2.5">
-                <div className="w-10 h-10 rounded-[14px] bg-[#E5F4EA] text-[#186F3D] flex items-center justify-center">
-                  <Thermometer className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-[30px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#102419]">
-                    {currentTemp !== null
-                      ? `${currentTemp.toFixed(1)}°C`
-                      : "--°C"}
-                  </p>
-                  <p className="mt-1.5 text-sm font-semibold text-[#567062]">
-                    Suhu
-                  </p>
-                </div>
+              <div
+                className="metric-card rounded-[24px] bg-white border border-[#E1EAE4] p-4 sm:p-5 min-h-[116px] sm:min-h-[126px] shadow-[0_3px_14px_-3px_rgba(16,36,25,0.06)] flex flex-col justify-between"
+                style={
+                  { "--metric-bg": `url("${suhuCardBg}")` } as CSSProperties
+                }
+              >
+                <p className="text-sm sm:text-base font-bold text-[#3B5245]">
+                  Suhu
+                </p>
+                <p className="text-[32px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#102419]">
+                  {currentTemp !== null
+                    ? `${currentTemp.toFixed(1)}°C`
+                    : "--°C"}
+                </p>
               </div>
 
               {/* Kelembapan */}
-              <div className="rounded-[20px] bg-white/95 border border-black/[0.04] p-3.5 sm:p-4 shadow-[0_2px_10px_-2px_rgba(16,36,25,0.06)] flex flex-col gap-2.5">
-                <div className="w-10 h-10 rounded-[14px] bg-[#DFF1FE] text-[#0284C7] flex items-center justify-center">
-                  <Droplets className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-[30px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#102419]">
-                    {currentHumidity !== null
-                      ? `${currentHumidity.toFixed(0)}%`
-                      : "--%"}
-                  </p>
-                  <p className="mt-1.5 text-sm font-semibold text-[#567062]">
-                    Lembap
-                  </p>
-                </div>
+              <div
+                className="metric-card rounded-[24px] bg-white border border-[#E1EAE4] p-4 sm:p-5 min-h-[116px] sm:min-h-[126px] shadow-[0_3px_14px_-3px_rgba(16,36,25,0.06)] flex flex-col justify-between"
+                style={
+                  { "--metric-bg": `url("${lembapCardBg}")` } as CSSProperties
+                }
+              >
+                <p className="text-sm sm:text-base font-bold text-[#3B5245]">
+                  Lembap
+                </p>
+                <p className="text-[32px] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none text-[#102419]">
+                  {currentHumidity !== null
+                    ? `${currentHumidity.toFixed(0)}%`
+                    : "--%"}
+                </p>
               </div>
             </div>
           </section>
@@ -750,62 +784,81 @@ export function HomePage({
               </button>
             </div>
 
-            {/* Clean 4-Tab Segmented Filter Row */}
-            <div
-              role="tablist"
-              aria-label="Filter boks"
-              className="grid grid-cols-4 p-1 rounded-[18px] bg-[#E6EFE9] border border-[#D4E3D9]"
-            >
-              {(
-                [
-                  { id: "all", label: "Semua", dot: false },
-                  { id: "feed", label: "Makan", dot: hasNeedFeed },
-                  { id: "empty", label: "Kosong", dot: false },
-                  { id: "harvest", label: "Panen", dot: false },
-                ] as const
-              ).map((tab) => {
-                const active = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setFilter(tab.id)}
-                    className={`min-h-[40px] rounded-[14px] text-sm inline-flex items-center justify-center gap-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/35 cursor-pointer ${
-                      active
-                        ? "bg-white text-[#102419] font-extrabold shadow-[0_2px_6px_rgba(16,36,25,0.08)]"
-                        : "text-[#465E50] font-semibold hover:text-[#102419]"
-                    }`}
-                  >
-                    {tab.dot && (
-                      <span className="w-2 h-2 rounded-full bg-[#DC4C26] shrink-0" />
-                    )}
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* Clean 4-Tab Segmented Filter Row with Smooth Sliding Pill */}
+            {(() => {
+              const filterTabs = [
+                { id: "all", label: "Semua", dot: false },
+                { id: "feed", label: "Makan", dot: hasNeedFeed },
+                { id: "empty", label: "Kosong", dot: false },
+                { id: "harvest", label: "Panen", dot: false },
+              ] as const;
+              const activeIndex = Math.max(
+                0,
+                filterTabs.findIndex((t) => t.id === filter),
+              );
+              return (
+                <div
+                  role="tablist"
+                  aria-label="Filter boks"
+                  className="relative grid grid-cols-4 p-1 rounded-[18px] bg-[#E6EFE9] border border-[#D4E3D9]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-[14px] bg-white shadow-[0_2px_8px_rgba(16,36,25,0.09)] transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                    style={{
+                      transform: `translateX(${activeIndex * 100}%)`,
+                    }}
+                  />
+                  {filterTabs.map((tab) => {
+                    const active = filter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setFilter(tab.id)}
+                        className={`relative z-10 min-h-[40px] rounded-[14px] text-sm inline-flex items-center justify-center gap-1.5 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/35 cursor-pointer ${
+                          active
+                            ? "text-[#102419] font-extrabold"
+                            : "text-[#465E50] font-semibold hover:text-[#102419]"
+                        }`}
+                      >
+                        {tab.dot && (
+                          <span className="w-2 h-2 rounded-full bg-[#DC4C26] shrink-0" />
+                        )}
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* 2-Column Visual Box Grid */}
             {filteredBoxes.length === 0 ? (
-              <div className="rounded-[24px] bg-white border border-dashed border-[#C5D8CC] py-10 text-center">
+              <div
+                key={`empty-${filter}`}
+                className="rounded-[24px] bg-white border border-dashed border-[#C5D8CC] py-10 text-center animate-filter-card"
+              >
                 <p className="text-base font-semibold text-[#5D7366]">Kosong</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                {filteredBoxes.map((box) => {
+                {filteredBoxes.map((box, idx) => {
                   const batch = box.active_batch;
                   const shortName = getShortBoxName(box);
                   const style = getBoxCardStyle(box);
+                  const staggerDelay = `${Math.min(idx, 7) * 42}ms`;
 
                   if (!batch) {
                     return (
                       <button
-                        key={box.id}
+                        key={`${filter}-${box.id}`}
                         type="button"
                         onClick={() => openBoxSheet(box)}
-                        className={`rounded-[24px] p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer ${style.cardClass}`}
+                        style={{ animationDelay: staggerDelay }}
+                        className={`rounded-[24px] p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 hover:-translate-y-[1px] active:scale-[0.98] transition-[transform,border-color,box-shadow,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer animate-filter-card ${style.cardClass}`}
                       >
                         <span className="text-base font-extrabold text-[#102419] truncate">
                           {shortName}
@@ -848,10 +901,11 @@ export function HomePage({
 
                   return (
                     <button
-                      key={box.id}
+                      key={`${filter}-${box.id}`}
                       type="button"
                       onClick={() => openBoxSheet(box)}
-                      className={`rounded-[24px] p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer ${style.cardClass}`}
+                      style={{ animationDelay: staggerDelay }}
+                      className={`rounded-[24px] p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 hover:-translate-y-[1px] active:scale-[0.98] transition-[transform,border-color,box-shadow,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#186F3D]/40 cursor-pointer animate-filter-card ${style.cardClass}`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="text-base font-extrabold text-[#102419] truncate">
