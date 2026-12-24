@@ -277,8 +277,8 @@ export function MaggotCircleIcon({
       bodyMid: "#F7E4D0",
     },
     harvest_ready: {
-      circleBg: "#EDE8FE",
-      badgeBg: "#7C3AED",
+      circleBg: "#DBEAFE",
+      badgeBg: "#2563EB",
       bodyFill: "#FFFDF4",
       bodyMid: "#F5E5B8",
     },

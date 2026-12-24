@@ -408,7 +408,7 @@ export function HarvestPage({
                             selectedBox.active_batch.phase ===
                               "harvest_ready" ||
                             selectedBox.active_batch.phase === "overdue"
-                              ? "bg-[#EDE6FE] text-[#5B21B6]"
+                              ? "bg-[#DBEAFE] text-[#1D4ED8]"
                               : "bg-[#E2F2E6] text-[#1D6A39]"
                           }`}
                         >
@@ -416,7 +416,7 @@ export function HarvestPage({
                         </span>
                         {(selectedBox.active_batch.phase === "harvest_ready" ||
                           selectedBox.active_batch.phase === "overdue") && (
-                          <span className="text-xs font-extrabold text-[#5B21B6] shrink-0">
+                          <span className="text-xs font-extrabold text-[#1D4ED8] shrink-0">
                             Siap Panen
                           </span>
                         )}
@@ -471,7 +471,7 @@ export function HarvestPage({
                                   <span
                                     className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold tabular-nums shrink-0 ${
                                       isReady
-                                        ? "bg-[#EDE6FE] text-[#5B21B6]"
+                                        ? "bg-[#DBEAFE] text-[#1D4ED8]"
                                         : "bg-[#E2F2E6] text-[#1D6A39]"
                                     }`}
                                   >
@@ -480,7 +480,7 @@ export function HarvestPage({
                                 </span>
 
                                 {isReady && (
-                                  <span className="px-2.5 py-0.5 rounded-full bg-[#F8F5FF] border border-[#DDD4FC] text-xs font-extrabold text-[#5B21B6] shrink-0">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-extrabold text-[#1D4ED8] shrink-0">
                                     Siap Panen
                                   </span>
                                 )}

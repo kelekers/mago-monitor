@@ -270,13 +270,13 @@ function getBoxCardStyle(box: BoxResponse) {
       cardVariantClass: "ios-leaf-card-harvest",
       leafBgClass: "opacity-65",
       overlayStyle:
-        "radial-gradient(ellipse 96% 90% at 52% 0%, rgba(224, 206, 255, 0.82) 0%, rgba(246, 240, 255, 0.86) 54%, rgba(252, 249, 255, 0.64) 100%)",
-      agePillClass: "bg-[#EDE6FE] text-[#5B21B6]",
-      barBg: "bg-[#E5DCFC]",
-      barFill: "bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6]",
+        "radial-gradient(ellipse 96% 90% at 52% 0%, rgba(191, 219, 254, 0.82) 0%, rgba(235, 244, 255, 0.86) 54%, rgba(248, 251, 255, 0.64) 100%)",
+      agePillClass: "bg-[#DBEAFE] text-[#1D4ED8]",
+      barBg: "bg-[#DCEBFF]",
+      barFill: "bg-gradient-to-r from-[#1D4ED8] to-[#3B82F6]",
       kind: "harvest_ready" as const,
-      statusColor: "text-[#5B21B6]",
-      secondaryColor: "text-[#5E4B8A]",
+      statusColor: "text-[#1D4ED8]",
+      secondaryColor: "text-[#3B5E94]",
     };
   }
   if (fs === "needs_feed") {
@@ -1269,7 +1269,7 @@ export function HomePage({
                         <span
                           aria-hidden="true"
                           style={{ animationDelay: `${Math.min(idx, 9) * 44 + 120}ms` }}
-                          className="animate-badge-pop pointer-events-none absolute left-[46px] bottom-[44px] min-[480px]:left-[27%] min-[480px]:top-[22%] min-[480px]:bottom-auto z-20 w-6 h-6 min-[480px]:w-7 min-[480px]:h-7 rounded-full bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white inline-flex items-center justify-center shadow-[0_4px_10px_rgba(109,40,217,0.38)] ring-2 ring-white/85"
+                          className="animate-badge-pop pointer-events-none absolute left-[46px] bottom-[44px] min-[480px]:left-[27%] min-[480px]:top-[22%] min-[480px]:bottom-auto z-20 w-6 h-6 min-[480px]:w-7 min-[480px]:h-7 rounded-full bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] text-white inline-flex items-center justify-center shadow-[0_4px_10px_rgba(29,78,216,0.38)] ring-2 ring-white/85"
                         >
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </span>
@@ -1308,7 +1308,7 @@ export function HomePage({
                               />
                             ) : isHarvestReady ? (
                               <PackageCheck
-                                className="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0 text-[#6D28D9]"
+                                className="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0 text-[#2563EB]"
                                 strokeWidth={2.4}
                                 aria-hidden="true"
                               />
@@ -1631,7 +1631,7 @@ export function HomePage({
                           ? "bg-[#FFF9EB] border-[#F2CF78]"
                           : activeBatch.prediction.feed_status ===
                               "harvest_ready"
-                            ? "bg-[#F8F5FF] border-[#C8B4FA]"
+                            ? "bg-[#EFF6FF] border-[#BFDBFE]"
                             : activeBatch.prediction.feed_status === "no_weight"
                               ? "bg-[#F0F9FF] border-[#BAE6FD]"
                               : "bg-[#ECF7F0] border-[#BFE2CB]"
@@ -1648,7 +1648,7 @@ export function HomePage({
                             ? "text-[#B45309]"
                             : activeBatch.prediction.feed_status ===
                                 "harvest_ready"
-                              ? "text-[#5B21B6]"
+                              ? "text-[#1D4ED8]"
                               : activeBatch.prediction.feed_status ===
                                   "no_weight"
                                 ? "text-[#0369A1]"
@@ -1849,7 +1849,7 @@ export function HomePage({
                     }}
                     className={`ios-press w-full min-h-[50px] rounded-[18px] text-base font-extrabold inline-flex items-center justify-center gap-2 border cursor-pointer ${
                       activeBatch.prediction.feed_status === "harvest_ready"
-                        ? "bg-[#F8F5FF] border-[#C4B0FA] text-[#5B21B6] hover:bg-[#EDE6FE]"
+                        ? "bg-[#EFF6FF] border-[#93C5FD] text-[#1D4ED8] hover:bg-[#DBEAFE]"
                         : "bg-[#F5F9F6] border-[#D6E5DC] text-[#1E6B3A] hover:bg-[#E7F4EB]"
                     }`}
                   >
