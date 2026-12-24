@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Clock,
   Droplets,
   PackageCheck,
   Pencil,
@@ -42,8 +43,10 @@ import {
 } from "../lib/api";
 import {
   formatFullDateId,
+  formatFullDateTimeWib,
   formatGram,
   formatNextFeedShort,
+  formatTimeWib,
   getTodayWibIso,
 } from "../lib/format";
 import type {
@@ -242,14 +245,17 @@ function getBoxCardStyle(box: BoxResponse) {
   const batch = box.active_batch;
   if (!batch) {
     return {
-      cardVariantClass: "",
+      cardVariantClass: "ios-leaf-card-empty",
+      leafBgClass:
+        "opacity-[0.14] grayscale-[50%] group-hover:opacity-[0.28] group-hover:grayscale-0",
       overlayStyle:
-        "linear-gradient(180deg, rgba(255,255,255,0.74) 0%, rgba(255,255,255,0.34) 55%, rgba(255,255,255,0.04) 100%)",
+        "linear-gradient(180deg, rgba(244, 247, 244, 0.32) 0%, rgba(244, 247, 244, 0.14) 100%)",
       agePillClass: "bg-[#EBF2ED] text-[#526B5C]",
-      barBg: "bg-[#E2EAE5]/90",
+      barBg: "bg-[#DCE6DF]/70",
       barFill: "bg-[#C2D1C8]",
       kind: "empty" as const,
       statusColor: "text-[#142D1E]",
+      secondaryColor: "text-[#5A7264]",
     };
   }
 
@@ -257,36 +263,70 @@ function getBoxCardStyle(box: BoxResponse) {
   if (fs === "harvest_ready") {
     return {
       cardVariantClass: "ios-leaf-card-harvest",
+      leafBgClass: "opacity-65",
       overlayStyle:
-        "radial-gradient(ellipse 92% 88% at 52% 0%, rgba(232, 220, 255, 0.72) 0%, rgba(249, 246, 255, 0.80) 52%, rgba(255, 255, 255, 0.52) 100%)",
+        "radial-gradient(ellipse 96% 90% at 52% 0%, rgba(224, 206, 255, 0.82) 0%, rgba(246, 240, 255, 0.86) 54%, rgba(252, 249, 255, 0.64) 100%)",
       agePillClass: "bg-[#EDE6FE] text-[#5B21B6]",
       barBg: "bg-[#E5DCFC]",
       barFill: "bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6]",
       kind: "harvest_ready" as const,
       statusColor: "text-[#5B21B6]",
+      secondaryColor: "text-[#5E4B8A]",
     };
   }
-  if (fs === "needs_feed" || fs === "soon") {
+  if (fs === "needs_feed") {
     return {
       cardVariantClass: "ios-leaf-card-feed",
+      leafBgClass: "opacity-75",
       overlayStyle:
-        "radial-gradient(ellipse 92% 88% at 48% 0%, rgba(253, 212, 200, 0.74) 0%, rgba(255, 244, 240, 0.82) 52%, rgba(255, 255, 255, 0.50) 100%)",
+        "radial-gradient(ellipse 96% 90% at 48% 0%, rgba(254, 198, 184, 0.86) 0%, rgba(255, 238, 233, 0.88) 54%, rgba(255, 247, 245, 0.64) 100%)",
       agePillClass: "bg-[#FBE0D9] text-[#BA341E]",
       barBg: "bg-[#F4D6CE]",
       barFill: "bg-gradient-to-r from-[#D54326] to-[#EA633E]",
       kind: "needs_feed" as const,
       statusColor: "text-[#C0341E]",
+      secondaryColor: "text-[#7A443A]",
+    };
+  }
+  if (fs === "soon") {
+    return {
+      cardVariantClass: "ios-leaf-card-soon",
+      leafBgClass: "opacity-55",
+      overlayStyle:
+        "radial-gradient(ellipse 96% 90% at 48% 0%, rgba(254, 226, 152, 0.84) 0%, rgba(255, 247, 224, 0.86) 54%, rgba(255, 252, 242, 0.64) 100%)",
+      agePillClass: "bg-[#FEF0C7] text-[#B45309]",
+      barBg: "bg-[#F7E5B5]",
+      barFill: "bg-gradient-to-r from-[#D97706] to-[#F59E0B]",
+      kind: "soon" as const,
+      statusColor: "text-[#B45309]",
+      secondaryColor: "text-[#855218]",
+    };
+  }
+  if (fs === "no_weight") {
+    return {
+      cardVariantClass: "ios-leaf-card-info",
+      leafBgClass: "opacity-35",
+      overlayStyle:
+        "radial-gradient(ellipse 96% 90% at 48% 0%, rgba(206, 233, 254, 0.80) 0%, rgba(240, 248, 255, 0.86) 54%, rgba(248, 252, 255, 0.68) 100%)",
+      agePillClass: "bg-[#E0F2FE] text-[#0369A1]",
+      barBg: "bg-[#D2E9FA]",
+      barFill: "bg-gradient-to-r from-[#0284C7] to-[#38BDF8]",
+      kind: "no_weight" as const,
+      statusColor: "text-[#0369A1]",
+      secondaryColor: "text-[#3B6B86]",
     };
   }
   return {
-    cardVariantClass: "",
+    cardVariantClass: "ios-leaf-card-ok",
+    leafBgClass: "opacity-48",
     overlayStyle:
-      "linear-gradient(125deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.82) 48%, rgba(255,255,255,0.92) 100%)",
+      "radial-gradient(ellipse 96% 90% at 52% 0%, rgba(210, 242, 221, 0.74) 0%, rgba(242, 252, 246, 0.85) 54%, rgba(250, 254, 251, 0.70) 100%)",
     agePillClass: "bg-[#E2F2E6] text-[#1D6A39]",
     barBg: "bg-[#DCE8DF]",
     barFill: "bg-gradient-to-r from-[#1D793D] to-[#369D54]",
     kind: "feeding" as const,
-    statusColor: "text-[#10291B]",
+    statusColor: "text-[#14532D]",
+    secondaryColor: "text-[#435D4E]",
   };
 }
 
@@ -530,6 +570,8 @@ export function HomePage({
   const isSensorOffline = !latest || latest.is_offline || !latest.reading;
   const currentTemp = latest?.reading?.temperature_c ?? null;
   const currentHumidity = latest?.reading?.humidity_pct ?? null;
+  const recordedTimeLabel = formatTimeWib(latest?.reading?.recorded_at);
+  const recordedTimeTitle = formatFullDateTimeWib(latest?.reading?.recorded_at);
   const sensorStatus: SensorStatus = isSensorOffline
     ? "offline"
     : latest.status;
@@ -886,10 +928,32 @@ export function HomePage({
                   />
                 </svg>
 
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <p className="text-sm sm:text-[15px] font-bold text-[#3D5748]">
-                    Suhu
-                  </p>
+                <div className="relative z-10 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
+                      Suhu
+                    </p>
+                    {recordedTimeLabel && (
+                      <p
+                        title={
+                          recordedTimeTitle
+                            ? `Diambil pada ${recordedTimeTitle}`
+                            : undefined
+                        }
+                        className={`mt-1 inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold tabular-nums leading-none ${
+                          isSensorOffline
+                            ? "text-[#9A6B5C]"
+                            : "text-[#6C8275]"
+                        }`}
+                      >
+                        <Clock
+                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 opacity-80"
+                          aria-hidden="true"
+                        />
+                        <span>{recordedTimeLabel}</span>
+                      </p>
+                    )}
+                  </div>
                   <span
                     className={`w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${tempTone.iconBox}`}
                   >
@@ -957,10 +1021,32 @@ export function HomePage({
                   />
                 </svg>
 
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <p className="text-sm sm:text-[15px] font-bold text-[#3D5748]">
-                    Lembap
-                  </p>
+                <div className="relative z-10 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
+                      Lembap
+                    </p>
+                    {recordedTimeLabel && (
+                      <p
+                        title={
+                          recordedTimeTitle
+                            ? `Diambil pada ${recordedTimeTitle}`
+                            : undefined
+                        }
+                        className={`mt-1 inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold tabular-nums leading-none ${
+                          isSensorOffline
+                            ? "text-[#9A6B5C]"
+                            : "text-[#6C8275]"
+                        }`}
+                      >
+                        <Clock
+                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 opacity-80"
+                          aria-hidden="true"
+                        />
+                        <span>{recordedTimeLabel}</span>
+                      </p>
+                    )}
+                  </div>
                   <span
                     className={`w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${humTone.iconBox}`}
                   >
@@ -1098,14 +1184,14 @@ export function HomePage({
                         type="button"
                         onClick={() => openBoxSheet(box)}
                         style={{ animationDelay: staggerDelay }}
-                        className="group ios-leaf-card rounded-[24px] sm:rounded-[26px] min-h-[124px] sm:min-h-[132px] p-3.5 sm:p-4 text-left flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6B3A]/40 cursor-pointer animate-filter-card"
+                        className={`group ios-leaf-card ${style.cardVariantClass} rounded-[24px] sm:rounded-[26px] min-h-[124px] sm:min-h-[132px] p-3.5 sm:p-4 text-left flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6B3A]/40 cursor-pointer animate-filter-card`}
                       >
-                        {/* Supporting Soft Leaf Bokeh Card Backdrop */}
+                        {/* Subtle Low-Opacity Leaf Backdrop for Empty Box */}
                         <img
                           src={leafCardBg}
                           alt=""
                           aria-hidden="true"
-                          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-[1.04]"
+                          className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-[1.04] ${style.leafBgClass}`}
                         />
                         <div
                           aria-hidden="true"
@@ -1116,40 +1202,40 @@ export function HomePage({
                         {/* Desktop/Wide Horizontal Split | Mobile Compact Split */}
                         <div className="relative z-10 flex flex-col min-[480px]:flex-row min-[480px]:items-center gap-2.5 min-[480px]:gap-3.5 flex-1">
                           {/* Title on narrow mobile sits full-width at top */}
-                          <span className="min-[480px]:hidden text-[15px] font-extrabold tracking-[-0.02em] text-[#0F2418] truncate">
+                          <span className="min-[480px]:hidden text-[15px] font-extrabold tracking-[-0.02em] text-[#284434]/85 group-hover:text-[#0F2418] transition-colors truncate">
                             {shortName}
                           </span>
 
                           {/* Dashed Plus Ring */}
                           <div className="flex items-center gap-2.5 min-[480px]:contents">
-                            <span className="w-11 h-11 min-[480px]:w-14 min-[480px]:h-14 rounded-full border-[1.6px] border-dashed border-[#8EA396] bg-white/45 backdrop-blur-[2px] flex items-center justify-center shrink-0 transition-all duration-400 ease-[cubic-bezier(0.34,1.45,0.64,1)] group-hover:scale-108 group-hover:border-[#1E6B3A] group-hover:bg-white/75">
+                            <span className="w-11 h-11 min-[480px]:w-14 min-[480px]:h-14 rounded-full border-[1.6px] border-dashed border-[#96ABA0] bg-white/40 backdrop-blur-[2px] flex items-center justify-center shrink-0 transition-all duration-400 ease-[cubic-bezier(0.34,1.45,0.64,1)] group-hover:scale-108 group-hover:border-[#1E6B3A] group-hover:bg-white/80">
                               <Plus
-                                className="w-5 h-5 min-[480px]:w-6 min-[480px]:h-6 text-[#274B35] stroke-[1.9]"
+                                className="w-5 h-5 min-[480px]:w-6 min-[480px]:h-6 text-[#3A5E49] group-hover:text-[#1E6B3A] stroke-[1.9] transition-colors"
                                 aria-hidden="true"
                               />
                             </span>
 
                             {/* Right Content Stack */}
                             <div className="min-w-0 flex-1 flex flex-col justify-between gap-2 min-[480px]:gap-2.5 self-stretch">
-                              <span className="hidden min-[480px]:block text-[16px] sm:text-[17px] font-extrabold tracking-[-0.02em] text-[#0F2418] truncate">
+                              <span className="hidden min-[480px]:block text-[16px] sm:text-[17px] font-extrabold tracking-[-0.02em] text-[#284434]/85 group-hover:text-[#0F2418] transition-colors truncate">
                                 {shortName}
                               </span>
 
-                              <span className="text-[15px] sm:text-[16px] font-extrabold tracking-[-0.015em] text-[#112A1C] inline-flex items-center gap-1.5">
+                              <span className="text-[15px] sm:text-[16px] font-extrabold tracking-[-0.015em] text-[#234431]/85 group-hover:text-[#112A1C] transition-colors inline-flex items-center gap-1.5">
                                 <Play
-                                  className="w-4 h-4 fill-[#1E6E3B] text-[#1E6E3B] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.5,0.64,1)] group-hover:translate-x-0.5"
+                                  className="w-4 h-4 fill-[#1E6E3B]/80 text-[#1E6E3B]/80 group-hover:fill-[#1E6E3B] group-hover:text-[#1E6E3B] shrink-0 transition-all duration-300 ease-[cubic-bezier(0.34,1.5,0.64,1)] group-hover:translate-x-0.5"
                                   aria-hidden="true"
                                 />
                                 <span>Mulai</span>
                               </span>
 
-                              <div className="hidden min-[480px]:block w-full h-[6.5px] rounded-full bg-[#E1E9E4]/90" />
+                              <div className="hidden min-[480px]:block w-full h-[6.5px] rounded-full bg-[#DCE6DF]/70" />
                             </div>
                           </div>
                         </div>
 
                         {/* Bottom inactive bar on narrow mobile */}
-                        <div className="min-[480px]:hidden relative z-10 w-full h-[6px] rounded-full bg-[#E1E9E4]/90 mt-2.5" />
+                        <div className="min-[480px]:hidden relative z-10 w-full h-[6px] rounded-full bg-[#DCE6DF]/70 mt-2.5" />
                       </button>
                     );
                   }
@@ -1175,10 +1261,10 @@ export function HomePage({
                       ? `~${formatGram(pred.recommended_feed_gram)}`
                       : null;
 
-                  const isFeedAlert =
-                    pred.feed_status === "needs_feed" ||
-                    pred.feed_status === "soon";
+                  const isNeedsFeed = pred.feed_status === "needs_feed";
+                  const isFeedSoon = pred.feed_status === "soon";
                   const isHarvestReady = pred.feed_status === "harvest_ready";
+                  const isNoWeight = pred.feed_status === "no_weight";
 
                   return (
                     <button
@@ -1188,12 +1274,12 @@ export function HomePage({
                       style={{ animationDelay: staggerDelay }}
                       className={`group ios-leaf-card ${style.cardVariantClass} rounded-[24px] sm:rounded-[26px] min-h-[124px] sm:min-h-[132px] p-3.5 sm:p-4 text-left flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6B3A]/40 cursor-pointer animate-filter-card`}
                     >
-                      {/* Supporting Soft Leaf Bokeh Card Backdrop */}
+                      {/* Supporting Soft Leaf Bokeh Card Backdrop (opacity varies by status) */}
                       <img
                         src={leafCardBg}
                         alt=""
                         aria-hidden="true"
-                        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom"
+                        className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-bottom ${style.leafBgClass}`}
                       />
                       {/* Atmospheric State Glow Overlay */}
                       <div
@@ -1210,14 +1296,23 @@ export function HomePage({
                         className="pointer-events-none select-none absolute bottom-0 left-0 w-[76px] min-[480px]:w-[43%] max-w-[126px] h-auto object-contain object-left-bottom transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-[1.06] origin-bottom-left"
                       />
 
-                      {/* Floating Circular Alert / Ready Badge Above Maggot (matching Boks 3 & Boks 6!) */}
-                      {isFeedAlert && (
+                      {/* Floating Circular Status Badge Above Maggot */}
+                      {isNeedsFeed && (
                         <span
                           aria-hidden="true"
                           style={{ animationDelay: `${Math.min(idx, 9) * 44 + 120}ms` }}
                           className="animate-badge-pop pointer-events-none absolute left-[46px] bottom-[44px] min-[480px]:left-[27%] min-[480px]:top-[22%] min-[480px]:bottom-auto z-20 w-6 h-6 min-[480px]:w-7 min-[480px]:h-7 rounded-full bg-gradient-to-b from-[#DC442C] to-[#BC2D19] text-white text-[13px] min-[480px]:text-sm font-black inline-flex items-center justify-center shadow-[0_4px_10px_rgba(188,45,25,0.42)] ring-2 ring-white/85"
                         >
                           !
+                        </span>
+                      )}
+                      {isFeedSoon && (
+                        <span
+                          aria-hidden="true"
+                          style={{ animationDelay: `${Math.min(idx, 9) * 44 + 120}ms` }}
+                          className="animate-badge-pop pointer-events-none absolute left-[46px] bottom-[44px] min-[480px]:left-[27%] min-[480px]:top-[22%] min-[480px]:bottom-auto z-20 w-6 h-6 min-[480px]:w-7 min-[480px]:h-7 rounded-full bg-gradient-to-b from-[#F59E0B] to-[#D97706] text-white inline-flex items-center justify-center shadow-[0_4px_10px_rgba(217,119,6,0.38)] ring-2 ring-white/85"
+                        >
+                          <Clock className="w-3.5 h-3.5 stroke-[2.7]" />
                         </span>
                       )}
                       {isHarvestReady && (
@@ -1249,15 +1344,27 @@ export function HomePage({
                           <p
                             className={`text-[15px] sm:text-[18px] font-extrabold tracking-[-0.02em] leading-tight truncate inline-flex items-center gap-1.5 ${style.statusColor}`}
                           >
-                            {isFeedAlert ? (
+                            {isNeedsFeed ? (
                               <Utensils
                                 className="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0 text-[#C63620]"
+                                strokeWidth={2.4}
+                                aria-hidden="true"
+                              />
+                            ) : isFeedSoon ? (
+                              <Clock
+                                className="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0 text-[#D97706]"
                                 strokeWidth={2.4}
                                 aria-hidden="true"
                               />
                             ) : isHarvestReady ? (
                               <PackageCheck
                                 className="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0 text-[#6D28D9]"
+                                strokeWidth={2.4}
+                                aria-hidden="true"
+                              />
+                            ) : isNoWeight ? (
+                              <Pencil
+                                className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#0284C7]"
                                 strokeWidth={2.4}
                                 aria-hidden="true"
                               />
@@ -1272,7 +1379,9 @@ export function HomePage({
                             <span className="truncate">{primaryLine}</span>
                           </p>
                           {secondaryLine && (
-                            <p className="text-[11.5px] sm:text-[13px] font-semibold text-[#5A4843] tabular-nums mt-0.5 truncate">
+                            <p
+                              className={`text-[11.5px] sm:text-[13px] font-semibold tabular-nums mt-0.5 truncate ${style.secondaryColor}`}
+                            >
                               {secondaryLine}
                             </p>
                           )}
@@ -1327,7 +1436,11 @@ export function HomePage({
                     src={leafCardBg}
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover object-bottom opacity-85"
+                    className={`absolute inset-0 w-full h-full object-cover object-bottom ${
+                      selectedBox.active_batch
+                        ? "opacity-75"
+                        : "opacity-20 grayscale-[45%]"
+                    }`}
                   />
                   {selectedBox.active_batch ? (
                     <img
@@ -1562,12 +1675,16 @@ export function HomePage({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div
                     className={`rounded-[20px] border p-3.5 ${
-                      activeBatch.prediction.feed_status === "needs_feed" ||
-                      activeBatch.prediction.feed_status === "soon"
+                      activeBatch.prediction.feed_status === "needs_feed"
                         ? "bg-[#FFF5F2] border-[#F2B8A8]"
-                        : activeBatch.prediction.feed_status === "harvest_ready"
-                          ? "bg-[#F8F5FF] border-[#C8B4FA]"
-                          : "bg-[#ECF7F0] border-[#BFE2CB]"
+                        : activeBatch.prediction.feed_status === "soon"
+                          ? "bg-[#FFF9EB] border-[#F2CF78]"
+                          : activeBatch.prediction.feed_status ===
+                              "harvest_ready"
+                            ? "bg-[#F8F5FF] border-[#C8B4FA]"
+                            : activeBatch.prediction.feed_status === "no_weight"
+                              ? "bg-[#F0F9FF] border-[#BAE6FD]"
+                              : "bg-[#ECF7F0] border-[#BFE2CB]"
                     }`}
                   >
                     <p className="text-xs font-semibold text-[#567062]">
@@ -1575,13 +1692,17 @@ export function HomePage({
                     </p>
                     <p
                       className={`text-xl font-extrabold mt-0.5 leading-tight tracking-[-0.02em] ${
-                        activeBatch.prediction.feed_status === "needs_feed" ||
-                        activeBatch.prediction.feed_status === "soon"
+                        activeBatch.prediction.feed_status === "needs_feed"
                           ? "text-[#C0341E]"
-                          : activeBatch.prediction.feed_status ===
-                              "harvest_ready"
-                            ? "text-[#5B21B6]"
-                            : "text-[#145C32]"
+                          : activeBatch.prediction.feed_status === "soon"
+                            ? "text-[#B45309]"
+                            : activeBatch.prediction.feed_status ===
+                                "harvest_ready"
+                              ? "text-[#5B21B6]"
+                              : activeBatch.prediction.feed_status ===
+                                  "no_weight"
+                                ? "text-[#0369A1]"
+                                : "text-[#145C32]"
                       }`}
                     >
                       {formatNextFeedShort(activeBatch.prediction)}
