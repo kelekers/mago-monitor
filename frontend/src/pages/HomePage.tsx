@@ -47,10 +47,8 @@ import {
 } from "../lib/api";
 import {
   formatFullDateId,
-  formatFullDateTimeWib,
   formatGram,
   formatNextFeedShort,
-  formatTimeWib,
   getTodayWibIso,
 } from "../lib/format";
 import type {
@@ -575,8 +573,6 @@ export function HomePage({
   const isSensorOffline = !latest || latest.is_offline || !latest.reading;
   const currentTemp = latest?.reading?.temperature_c ?? null;
   const currentHumidity = latest?.reading?.humidity_pct ?? null;
-  const recordedTimeLabel = formatTimeWib(latest?.reading?.recorded_at);
-  const recordedTimeTitle = formatFullDateTimeWib(latest?.reading?.recorded_at);
   const sensorStatus: SensorStatus = isSensorOffline
     ? "offline"
     : latest.status;
@@ -915,32 +911,10 @@ export function HomePage({
                   className="pointer-events-none select-none absolute -right-0.5 -bottom-0.5 w-[86px] h-[86px] sm:w-[108px] sm:h-[108px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-105"
                 />
 
-                <div className="relative z-10 flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
-                      Suhu
-                    </p>
-                    {recordedTimeLabel && (
-                      <p
-                        title={
-                          recordedTimeTitle
-                            ? `Diambil pada ${recordedTimeTitle}`
-                            : undefined
-                        }
-                        className={`mt-1 inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold tabular-nums leading-none ${
-                          isSensorOffline
-                            ? "text-[#9A6B5C]"
-                            : "text-[#6C8275]"
-                        }`}
-                      >
-                        <Clock
-                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 opacity-80"
-                          aria-hidden="true"
-                        />
-                        <span>{recordedTimeLabel}</span>
-                      </p>
-                    )}
-                  </div>
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <p className="text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
+                    Suhu
+                  </p>
                   {tempTone.pill && (
                     <span
                       className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold tracking-tight shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${tempTone.pillClass}`}
@@ -981,32 +955,10 @@ export function HomePage({
                   className="pointer-events-none select-none absolute -right-0.5 -bottom-0.5 w-[86px] h-[86px] sm:w-[108px] sm:h-[108px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-105"
                 />
 
-                <div className="relative z-10 flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
-                      Lembap
-                    </p>
-                    {recordedTimeLabel && (
-                      <p
-                        title={
-                          recordedTimeTitle
-                            ? `Diambil pada ${recordedTimeTitle}`
-                            : undefined
-                        }
-                        className={`mt-1 inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold tabular-nums leading-none ${
-                          isSensorOffline
-                            ? "text-[#9A6B5C]"
-                            : "text-[#6C8275]"
-                        }`}
-                      >
-                        <Clock
-                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 opacity-80"
-                          aria-hidden="true"
-                        />
-                        <span>{recordedTimeLabel}</span>
-                      </p>
-                    )}
-                  </div>
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <p className="text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
+                    Lembap
+                  </p>
                   {humTone.pill && (
                     <span
                       className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold tracking-tight shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${humTone.pillClass}`}
@@ -1780,23 +1732,34 @@ export function HomePage({
 
                 {/* Recent Feedings */}
                 {!isLoadingFeedings && feedings.length > 0 && (
-                  <div className="space-y-2 pt-1">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#5D7366]">
-                      Riwayat
-                    </p>
-                    <ul className="space-y-1.5 max-h-36 overflow-y-auto">
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-[#567062]">
+                        Riwayat
+                      </p>
+                      <span className="px-2 py-0.5 rounded-full bg-[#EFF5F1] text-[11px] font-bold text-[#567062] tabular-nums">
+                        {feedings.length}x
+                      </span>
+                    </div>
+                    <ul className="space-y-2 max-h-40 overflow-y-auto pr-0.5">
                       {feedings.slice(0, 6).map((item) => {
                         const isConfirming = confirmDeleteFeedId === item.id;
                         return (
                           <li
                             key={item.id}
-                            className="rounded-[16px] bg-[#F6FAF7] border border-[#E2ECE6] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                            className="rounded-[18px] bg-[#F6FAF7] border border-[#DCE7DF] px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.88)] flex items-center justify-between gap-2.5"
                           >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className="text-xs sm:text-sm font-semibold text-[#567062] [word-spacing:0.2em] truncate">
-                                {formatFullDateId(item.feed_date)}
+                            <div className="flex items-center justify-between gap-2.5 min-w-0 flex-1">
+                              <span className="inline-flex items-center gap-2 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className="w-1.5 h-1.5 rounded-full bg-[#228B49] shrink-0"
+                                />
+                                <span className="text-xs sm:text-[13px] font-semibold text-[#4D6658] [word-spacing:0.15em] truncate">
+                                  {formatFullDateId(item.feed_date)}
+                                </span>
                               </span>
-                              <span className="text-sm sm:text-base font-extrabold text-[#0F2418] tabular-nums shrink-0">
+                              <span className="px-2.5 py-1 rounded-full bg-[#E5F4EA] border border-[#CBE7D4] text-xs sm:text-[13px] font-extrabold text-[#12542D] tabular-nums shrink-0 leading-none">
                                 {formatGram(item.amount_gram)}
                               </span>
                             </div>
@@ -1826,9 +1789,9 @@ export function HomePage({
                                 type="button"
                                 onClick={() => setConfirmDeleteFeedId(item.id)}
                                 aria-label="Hapus pakan"
-                                className="ios-press w-8 h-8 rounded-full text-[#7C9185] hover:text-[#D92D20] hover:bg-[#FEF2F0] inline-flex items-center justify-center cursor-pointer shrink-0"
+                                className="ios-press w-8 h-8 rounded-full bg-white/90 border border-[#E2ECE6] text-[#7C9185] hover:text-[#D92D20] hover:bg-[#FEF2F0] hover:border-[#F5BDB6] inline-flex items-center justify-center cursor-pointer shrink-0"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </li>

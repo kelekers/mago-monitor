@@ -570,31 +570,57 @@ export function HarvestPage({
 
           {/* 3. RIWAYAT PANEN */}
           {items.length > 0 && (
-            <section
-              aria-label="Riwayat panen"
-              className="ios-card rounded-[28px] p-5 space-y-3.5"
-            >
-              <h2 className="text-lg font-extrabold tracking-[-0.02em] text-[#0F2418]">
-                Riwayat
-              </h2>
+            <section aria-label="Riwayat panen" className="space-y-3.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <h2 className="text-[24px] sm:text-[26px] font-extrabold tracking-[-0.03em] text-[#0E2417] leading-none">
+                  Riwayat
+                </h2>
+                <span className="ios-glass-pill px-3 py-1 rounded-full text-xs font-bold text-[#435D4E] tabular-nums">
+                  {items.length} panen
+                </span>
+              </div>
 
-              <ul className="space-y-2.5">
+              <ul className="space-y-3">
                 {items.map((item, idx) => {
                   const isConfirming = confirmDeleteId === item.id;
+                  const maggotParts = splitKgParts(item.maggot_kg);
+                  const kasgotParts = splitKgParts(item.kasgot_kg);
+
                   return (
                     <li
                       key={item.id}
-                      style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}
-                      className="animate-filter-card rounded-[20px] bg-[#F6FAF7] border border-[#E2ECE6] p-3.5 space-y-2.5 transition-colors hover:border-[#C9DED1]"
+                      style={{ animationDelay: `${Math.min(idx, 8) * 44}ms` }}
+                      className="ios-metric-card animate-filter-card rounded-[24px] sm:rounded-[26px] p-4 sm:p-4.5 space-y-3.5"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-base font-extrabold text-[#0F2418] truncate leading-snug">
-                            {item.box_name}
-                          </p>
-                          <p className="text-xs sm:text-sm font-semibold text-[#567062] [word-spacing:0.2em]">
-                            {formatFullDateId(item.harvest_date)}
-                          </p>
+                      {/* Soft botanical corner ambient light matching global metric cards */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full"
+                        style={{
+                          background:
+                            "radial-gradient(circle, rgba(203, 236, 212, 0.42) 0%, rgba(255,255,255,0) 70%)",
+                        }}
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[15px] bg-gradient-to-b from-[#EAF7EE] to-[#D8F0E0] border border-[#C3E5CE]/80 text-[#176536] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-4px_rgba(23,101,54,0.22)] inline-flex items-center justify-center shrink-0"
+                          >
+                            <PackageCheck
+                              className="w-[19px] h-[19px] sm:w-5 sm:h-5"
+                              strokeWidth={2.2}
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[16px] sm:text-[17px] font-extrabold tracking-[-0.02em] text-[#0F2418] truncate leading-tight">
+                              {item.box_name}
+                            </p>
+                            <p className="text-xs sm:text-[13px] font-semibold text-[#5A7264] mt-0.5 [word-spacing:0.15em]">
+                              {formatFullDateId(item.harvest_date)}
+                            </p>
+                          </div>
                         </div>
 
                         {isConfirming ? (
@@ -602,7 +628,7 @@ export function HarvestPage({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="ios-press px-2.5 py-1 rounded-full bg-white border border-[#DCE7DF] text-xs font-bold text-[#465E50] cursor-pointer"
+                              className="ios-press px-3 py-1.5 rounded-full bg-[#F4F8F5] border border-[#DCE7DF] text-xs font-bold text-[#435D4E] cursor-pointer"
                             >
                               Batal
                             </button>
@@ -610,7 +636,7 @@ export function HarvestPage({
                               type="button"
                               disabled={deletingId === item.id}
                               onClick={() => void handleDelete(item.id)}
-                              className="ios-press px-2.5 py-1 rounded-full bg-[#D92D20] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                              className="ios-press px-3 py-1.5 rounded-full bg-gradient-to-b from-[#E53E30] to-[#C6281C] text-white text-xs font-bold shadow-[0_4px_10px_-2px_rgba(198,40,28,0.35)] cursor-pointer disabled:opacity-50"
                             >
                               Hapus
                             </button>
@@ -620,7 +646,7 @@ export function HarvestPage({
                             type="button"
                             onClick={() => setConfirmDeleteId(item.id)}
                             aria-label="Hapus panen"
-                            className="ios-press w-8 h-8 rounded-full text-[#7C9185] hover:text-[#D92D20] hover:bg-[#FEF2F0] inline-flex items-center justify-center cursor-pointer shrink-0 -mt-0.5 -mr-0.5"
+                            className="ios-press w-9 h-9 rounded-full bg-[#F4F8F5] border border-[#E2ECE6] text-[#6C8275] hover:text-[#D92D20] hover:bg-[#FEF2F0] hover:border-[#F5BDB6] inline-flex items-center justify-center cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -628,27 +654,45 @@ export function HarvestPage({
                       </div>
 
                       <div
-                        className={`grid gap-2 ${
+                        className={`relative z-10 grid gap-2.5 ${
                           item.kasgot_kg > 0 ? "grid-cols-2" : "grid-cols-1"
                         }`}
                       >
-                        <div className="rounded-[14px] bg-[#E5F4EA] border border-[#C6E6D0] px-3 py-2 flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#1E6B3E]">
+                        <div className="rounded-[18px] bg-gradient-to-b from-[#F2FAF5] to-[#E7F5EC] border border-[#CCE8D5] px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                          <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-xs font-bold text-[#2D6A44]">
+                            <span
+                              aria-hidden="true"
+                              className="w-2 h-2 rounded-full bg-[#228B49] shrink-0"
+                            />
                             Maggot
                           </span>
-                          <span className="text-sm sm:text-base font-extrabold text-[#12542D] tabular-nums whitespace-nowrap">
-                            {formatKg(item.maggot_kg)}
-                          </span>
+                          <p className="mt-1 text-[20px] sm:text-[22px] font-extrabold tracking-[-0.03em] text-[#12542D] tabular-nums leading-none whitespace-nowrap">
+                            {maggotParts.num}
+                            {maggotParts.unit && (
+                              <span className="text-xs sm:text-[13px] font-bold text-[#4B755B] ml-1">
+                                {maggotParts.unit}
+                              </span>
+                            )}
+                          </p>
                         </div>
 
                         {item.kasgot_kg > 0 && (
-                          <div className="rounded-[14px] bg-[#FEF4D8] border border-[#F2D58E] px-3 py-2 flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#9A4E12]">
+                          <div className="rounded-[18px] bg-gradient-to-b from-[#FFFBF0] to-[#FEF4DA] border border-[#F3D998] px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                            <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-xs font-bold text-[#9A5316]">
+                              <span
+                                aria-hidden="true"
+                                className="w-2 h-2 rounded-full bg-[#D98218] shrink-0"
+                              />
                               Kasgot
                             </span>
-                            <span className="text-sm sm:text-base font-extrabold text-[#78350F] tabular-nums whitespace-nowrap">
-                              {formatKg(item.kasgot_kg)}
-                            </span>
+                            <p className="mt-1 text-[20px] sm:text-[22px] font-extrabold tracking-[-0.03em] text-[#8E410C] tabular-nums leading-none whitespace-nowrap">
+                              {kasgotParts.num}
+                              {kasgotParts.unit && (
+                                <span className="text-xs sm:text-[13px] font-bold text-[#A56A36] ml-1">
+                                  {kasgotParts.unit}
+                                </span>
+                              )}
+                            </p>
                           </div>
                         )}
                       </div>
