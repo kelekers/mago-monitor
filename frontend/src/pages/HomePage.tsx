@@ -12,12 +12,10 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Droplets,
   PackageCheck,
   Pencil,
   Play,
   Plus,
-  Thermometer,
   Trash2,
   Utensils,
   Wifi,
@@ -29,6 +27,12 @@ import leafCardBg from "../assets/cards/leaf-card-bg.jpg";
 import maggotBoxLeaf from "../assets/cards/maggot-box-leaf.png";
 import maggotHeroImg from "../assets/maggot-hero.png";
 import { DatePickerField } from "../components/DatePickerField";
+import {
+  HumidityCardArt,
+  TemperatureCardArt,
+  type HumidityArtTone,
+  type TempArtTone,
+} from "../components/MetricCardArt";
 import {
   ApiError,
   addBatchFeeding,
@@ -158,86 +162,87 @@ function getHeroSummary(
   };
 }
 
-function getTempTone(temp: number | null) {
+function getTempTone(temp: number | null): {
+  pill: string | null;
+  pillClass: string;
+  glow: string;
+  artTone: TempArtTone;
+} {
   if (temp === null) {
     return {
       pill: null,
       pillClass: "",
-      iconBox: "bg-[#EDF3EF] text-[#5B7466]",
       glow: "rgba(214, 234, 221, 0.45)",
-      ringStroke: "#D2E5D8",
+      artTone: "neutral",
     };
   }
   if (temp > 32) {
     return {
       pill: "Panas",
       pillClass: "bg-[#FEE4E2] text-[#B42318]",
-      iconBox: "bg-[#FEE4E2] text-[#D92D20]",
       glow: "rgba(254, 205, 200, 0.58)",
-      ringStroke: "#F9C6C0",
+      artTone: "hot",
     };
   }
   if (temp > 30) {
     return {
       pill: "Hangat",
       pillClass: "bg-[#FEF0C7] text-[#B45309]",
-      iconBox: "bg-[#FEF0C7] text-[#D97706]",
       glow: "rgba(253, 230, 168, 0.58)",
-      ringStroke: "#F6DA93",
+      artTone: "warm",
     };
   }
   if (temp < 27) {
     return {
       pill: "Dingin",
       pillClass: "bg-[#E0F2FE] text-[#0369A1]",
-      iconBox: "bg-[#E0F2FE] text-[#0284C7]",
       glow: "rgba(186, 230, 253, 0.58)",
-      ringStroke: "#B5E1FA",
+      artTone: "cold",
     };
   }
   return {
     pill: "Aman",
     pillClass: "bg-[#E3F3E8] text-[#176536]",
-    iconBox: "bg-[#E3F3E8] text-[#1E753E]",
     glow: "rgba(196, 235, 208, 0.58)",
-    ringStroke: "#C4E6CF",
+    artTone: "optimal",
   };
 }
 
-function getHumidityTone(hum: number | null) {
+function getHumidityTone(hum: number | null): {
+  pill: string | null;
+  pillClass: string;
+  glow: string;
+  artTone: HumidityArtTone;
+} {
   if (hum === null) {
     return {
       pill: null,
       pillClass: "",
-      iconBox: "bg-[#ECF3F4] text-[#587478]",
       glow: "rgba(210, 234, 238, 0.45)",
-      ringStroke: "#CEE4E8",
+      artTone: "neutral",
     };
   }
   if (hum < 60) {
     return {
       pill: "Kering",
       pillClass: "bg-[#FEF0C7] text-[#B45309]",
-      iconBox: "bg-[#FEF0C7] text-[#D97706]",
       glow: "rgba(253, 230, 168, 0.56)",
-      ringStroke: "#F6DA93",
+      artTone: "dry",
     };
   }
   if (hum > 75) {
     return {
       pill: "Basah",
       pillClass: "bg-[#E0F2FE] text-[#0369A1]",
-      iconBox: "bg-[#E0F2FE] text-[#0284C7]",
       glow: "rgba(186, 230, 253, 0.6)",
-      ringStroke: "#B5E1FA",
+      artTone: "wet",
     };
   }
   return {
     pill: "Aman",
     pillClass: "bg-[#E2F4F6] text-[#0F6E7D]",
-    iconBox: "bg-[#E2F4F6] text-[#0E7490]",
     glow: "rgba(186, 232, 238, 0.58)",
-    ringStroke: "#BBE2E8",
+    artTone: "optimal",
   };
 }
 
@@ -896,8 +901,8 @@ export function HomePage({
             {/* Crisp, Non-Blurry Modern iOS Metric Widget Cards (Suhu & Lembap) */}
             <div className="grid grid-cols-2 gap-3.5">
               {/* Suhu */}
-              <div className="ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[126px] sm:min-h-[138px] flex flex-col justify-between">
-                {/* Clean soft corner ambient light + crisp geometric rings (zero blur haze!) */}
+              <div className="group ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[128px] sm:min-h-[140px] flex flex-col justify-between">
+                {/* Soft corner ambient light + stylized temperature artwork in bottom-right */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 rounded-full"
@@ -905,28 +910,10 @@ export function HomePage({
                     background: `radial-gradient(circle, ${tempTone.glow} 0%, rgba(255,255,255,0) 70%)`,
                   }}
                 />
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 120 120"
-                  fill="none"
-                  className="pointer-events-none absolute -right-4 -bottom-4 w-24 h-24 opacity-55"
-                >
-                  <circle
-                    cx="82"
-                    cy="82"
-                    r="34"
-                    stroke={tempTone.ringStroke}
-                    strokeWidth="1.5"
-                  />
-                  <circle
-                    cx="82"
-                    cy="82"
-                    r="52"
-                    stroke={tempTone.ringStroke}
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                  />
-                </svg>
+                <TemperatureCardArt
+                  tone={tempTone.artTone}
+                  className="pointer-events-none select-none absolute -right-0.5 -bottom-0.5 w-[86px] h-[86px] sm:w-[108px] sm:h-[108px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-105"
+                />
 
                 <div className="relative z-10 flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -954,19 +941,17 @@ export function HomePage({
                       </p>
                     )}
                   </div>
-                  <span
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${tempTone.iconBox}`}
-                  >
-                    <Thermometer
-                      className="w-[19px] h-[19px] sm:w-5 sm:h-5"
-                      strokeWidth={2.3}
-                      aria-hidden="true"
-                    />
-                  </span>
+                  {tempTone.pill && (
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold tracking-tight shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${tempTone.pillClass}`}
+                    >
+                      {tempTone.pill}
+                    </span>
+                  )}
                 </div>
 
-                <div className="relative z-10 flex items-end justify-between gap-2 mt-2">
-                  <p className="text-[27px] sm:text-[38px] font-extrabold tracking-[-0.035em] tabular-nums leading-none text-[#0F2418]">
+                <div className="relative z-10 mt-2">
+                  <p className="text-[28px] sm:text-[38px] font-extrabold tracking-[-0.035em] tabular-nums leading-none whitespace-nowrap text-[#0F2418]">
                     {currentTemp !== null ? (
                       <>
                         {currentTemp.toFixed(1)}
@@ -978,19 +963,12 @@ export function HomePage({
                       <span className="text-[#8CA195]">--°C</span>
                     )}
                   </p>
-
-                  {tempTone.pill && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tracking-tight shrink-0 ${tempTone.pillClass}`}
-                    >
-                      {tempTone.pill}
-                    </span>
-                  )}
                 </div>
               </div>
 
               {/* Kelembapan */}
-              <div className="ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[126px] sm:min-h-[138px] flex flex-col justify-between">
+              <div className="group ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[128px] sm:min-h-[140px] flex flex-col justify-between">
+                {/* Soft corner ambient light + stylized humidity artwork in bottom-right */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 rounded-full"
@@ -998,28 +976,10 @@ export function HomePage({
                     background: `radial-gradient(circle, ${humTone.glow} 0%, rgba(255,255,255,0) 70%)`,
                   }}
                 />
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 120 120"
-                  fill="none"
-                  className="pointer-events-none absolute -right-4 -bottom-4 w-24 h-24 opacity-55"
-                >
-                  <circle
-                    cx="82"
-                    cy="82"
-                    r="34"
-                    stroke={humTone.ringStroke}
-                    strokeWidth="1.5"
-                  />
-                  <circle
-                    cx="82"
-                    cy="82"
-                    r="52"
-                    stroke={humTone.ringStroke}
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                  />
-                </svg>
+                <HumidityCardArt
+                  tone={humTone.artTone}
+                  className="pointer-events-none select-none absolute -right-0.5 -bottom-0.5 w-[86px] h-[86px] sm:w-[108px] sm:h-[108px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-105"
+                />
 
                 <div className="relative z-10 flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -1047,19 +1007,17 @@ export function HomePage({
                       </p>
                     )}
                   </div>
-                  <span
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${humTone.iconBox}`}
-                  >
-                    <Droplets
-                      className="w-[19px] h-[19px] sm:w-5 sm:h-5"
-                      strokeWidth={2.3}
-                      aria-hidden="true"
-                    />
-                  </span>
+                  {humTone.pill && (
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold tracking-tight shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${humTone.pillClass}`}
+                    >
+                      {humTone.pill}
+                    </span>
+                  )}
                 </div>
 
-                <div className="relative z-10 flex items-end justify-between gap-2 mt-2">
-                  <p className="text-[27px] sm:text-[38px] font-extrabold tracking-[-0.035em] tabular-nums leading-none text-[#0F2418]">
+                <div className="relative z-10 mt-2">
+                  <p className="text-[28px] sm:text-[38px] font-extrabold tracking-[-0.035em] tabular-nums leading-none whitespace-nowrap text-[#0F2418]">
                     {currentHumidity !== null ? (
                       <>
                         {currentHumidity.toFixed(0)}
@@ -1071,14 +1029,6 @@ export function HomePage({
                       <span className="text-[#8CA195]">--%</span>
                     )}
                   </p>
-
-                  {humTone.pill && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tracking-tight shrink-0 ${humTone.pillClass}`}
-                    >
-                      {humTone.pill}
-                    </span>
-                  )}
                 </div>
               </div>
             </div>

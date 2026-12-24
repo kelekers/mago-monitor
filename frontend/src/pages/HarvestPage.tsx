@@ -10,14 +10,13 @@ import { createPortal } from "react-dom";
 import {
   CheckCircle2,
   ChevronDown,
-  Layers,
   PackageCheck,
-  Sprout,
   Trash2,
   X,
 } from "lucide-react";
 
 import { DatePickerField } from "../components/DatePickerField";
+import { KasgotCardArt, MaggotCardArt } from "../components/MetricCardArt";
 import {
   ApiError,
   createHarvest,
@@ -309,7 +308,7 @@ export function HarvestPage({
             className="grid grid-cols-2 gap-3.5"
           >
             {/* Total Maggot */}
-            <div className="ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[126px] sm:min-h-[138px] flex flex-col justify-between">
+            <div className="group ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[128px] sm:min-h-[140px] flex flex-col justify-between">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 rounded-full"
@@ -318,43 +317,13 @@ export function HarvestPage({
                     "radial-gradient(circle, rgba(196, 235, 208, 0.58) 0%, rgba(255,255,255,0) 70%)",
                 }}
               />
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 120 120"
-                fill="none"
-                className="pointer-events-none absolute -right-4 -bottom-4 w-24 h-24 opacity-55"
-              >
-                <circle
-                  cx="82"
-                  cy="82"
-                  r="34"
-                  stroke="#C4E6CF"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="82"
-                  cy="82"
-                  r="52"
-                  stroke="#C4E6CF"
-                  strokeWidth="1.2"
-                  strokeDasharray="4 4"
-                />
-              </svg>
+              <MaggotCardArt className="pointer-events-none select-none absolute -right-0.5 -bottom-0.5 w-[88px] h-[88px] sm:w-[112px] sm:h-[112px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-105" />
 
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <p className="text-sm sm:text-[15px] font-bold text-[#3D5748]">
-                  Maggot
-                </p>
-                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] bg-[#E3F3E8] text-[#1E753E] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]">
-                  <Sprout
-                    className="w-[19px] h-[19px] sm:w-5 sm:h-5"
-                    strokeWidth={2.3}
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
+              <p className="relative z-10 text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
+                Maggot
+              </p>
 
-              <p className="relative z-10 text-[30px] sm:text-[36px] font-extrabold text-[#12542D] tracking-[-0.035em] tabular-nums leading-none mt-2">
+              <p className="relative z-10 text-[30px] sm:text-[36px] font-extrabold text-[#12542D] tracking-[-0.035em] tabular-nums leading-none whitespace-nowrap mt-2">
                 {totalMaggotParts.num}
                 {totalMaggotParts.unit && (
                   <span className="text-base sm:text-xl font-bold text-[#4B755B] ml-1">
@@ -365,7 +334,7 @@ export function HarvestPage({
             </div>
 
             {/* Total Kasgot */}
-            <div className="ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[126px] sm:min-h-[138px] flex flex-col justify-between">
+            <div className="group ios-metric-card rounded-[26px] p-4 sm:p-5 min-h-[128px] sm:min-h-[140px] flex flex-col justify-between">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 rounded-full"
@@ -374,43 +343,13 @@ export function HarvestPage({
                     "radial-gradient(circle, rgba(251, 224, 168, 0.56) 0%, rgba(255,255,255,0) 70%)",
                 }}
               />
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 120 120"
-                fill="none"
-                className="pointer-events-none absolute -right-4 -bottom-4 w-24 h-24 opacity-55"
-              >
-                <circle
-                  cx="82"
-                  cy="82"
-                  r="34"
-                  stroke="#F1D499"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="82"
-                  cy="82"
-                  r="52"
-                  stroke="#F1D499"
-                  strokeWidth="1.2"
-                  strokeDasharray="4 4"
-                />
-              </svg>
+              <KasgotCardArt className="pointer-events-none select-none absolute -right-0.5 -bottom-0.5 w-[88px] h-[88px] sm:w-[112px] sm:h-[112px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.38,0.64,1)] group-hover:scale-105" />
 
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <p className="text-sm sm:text-[15px] font-bold text-[#3D5748]">
-                  Kasgot
-                </p>
-                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] bg-[#FEF2D6] text-[#B45309] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]">
-                  <Layers
-                    className="w-[19px] h-[19px] sm:w-5 sm:h-5"
-                    strokeWidth={2.3}
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
+              <p className="relative z-10 text-sm sm:text-[15px] font-bold text-[#3D5748] leading-tight">
+                Kasgot
+              </p>
 
-              <p className="relative z-10 text-[30px] sm:text-[36px] font-extrabold text-[#8E410C] tracking-[-0.035em] tabular-nums leading-none mt-2">
+              <p className="relative z-10 text-[30px] sm:text-[36px] font-extrabold text-[#8E410C] tracking-[-0.035em] tabular-nums leading-none whitespace-nowrap mt-2">
                 {totalKasgotParts.num}
                 {totalKasgotParts.unit && (
                   <span className="text-base sm:text-xl font-bold text-[#A56A36] ml-1">
