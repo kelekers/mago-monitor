@@ -41,7 +41,7 @@ function parseBackendUtcDate(isoDateTime: string | null | undefined): Date | nul
 
 /**
  * Format an ISO datetime string (UTC if naive) as compact WIB time:
- * - Same day WIB: "14:32 WIB"
+ * - Same day WIB: "14:32"
  * - Earlier day WIB: "23 Des, 14:32"
  */
 export function formatTimeWib(isoDateTime: string | null | undefined): string | null {
@@ -78,7 +78,7 @@ export function formatTimeWib(isoDateTime: string | null | undefined): string | 
     return `${shortDate}, ${hour}:${minute}`;
   }
 
-  return `${hour}:${minute} WIB`;
+  return `${hour}:${minute}`;
 }
 
 /**
